@@ -34,5 +34,13 @@ window.NAVE_REGISTRY = {
     { n: 14, title: 'זוגות תנועות', sub: 'oo ou ow oi oy', href: 'topics/two-letters-6.html' },
     { n: 15, title: 'זוגות תנועות', sub: 'au aw ie igh ar or', href: 'topics/two-letters-7.html' },
     { n: 16, title: 'זוגות תנועות', sub: 'er ir ur', href: 'topics/two-letters-8.html' },
+    { n: 17, title: 'כינויי שייכות', sub: 'my your his her', href: 'topics/possessive-pronouns.html' },
+    { n: 18, title: 'מילות הצבעה', sub: 'this that these those', href: 'topics/pointing-words.html' },
+    { n: 19, title: 'כינויי מושא', sub: 'me him her us them', href: 'topics/object-pronouns.html' },
+    { n: 20, title: 'מילות מקום', sub: 'in on at under', href: 'topics/place-words.html' },
+    { n: 21, title: 'צירופי עיצורים', sub: 'st fl dr cl tr', href: 'topics/blends.html' },
+    { n: 22, title: 'e שקטה', sub: 'cake kite home', href: 'topics/silent-e.html' },
+    { n: 23, title: 'Y כתנועה', sub: 'my fly happy', href: 'topics/y-vowel.html' },
+    { n: 24, title: 'כינויי שייכות לבד', sub: 'mine yours hers', href: 'topics/possessive-alone.html' },
   ]
 };

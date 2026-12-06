@@ -13,7 +13,7 @@
 <script src="../assets/nave.js"></script>
 <script>
 /* SOUND / SIGHT-WORD TOPIC. To add a word: copy a line inside a group. To add a sound: copy a whole { s: ..., words: [...] } block.
-   Learn tab: tap a word and it replaces the sound. Read tab: self-rating. No Hebrew meanings, no sound unless a speaker button is pressed. */
+   Learn tab: tap a word and it replaces the sound. Read tab: self-rating. Test tab (the "test" list at the bottom): English word, tap to see the Hebrew. No Hebrew meanings on Learn and Read, no sound unless a speaker button is pressed. */
 NaveSounds.start({
   "id": "sight-words",
   "back": "index.html",
@@ -144,6 +144,13 @@ NaveSounds.start({
         }
       ]
     }
+  ],
+  "test": [
+    { "en": "the", "he": "ה- (מילית הידיעה)" },
+    { "en": "is", "he": "הוא / היא / זה" },
+    { "en": "on", "he": "על" },
+    { "en": "a", "he": "אחד / אחת" },
+    { "en": "I", "he": "אני" }
   ]
 });
 </script>

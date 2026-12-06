@@ -406,16 +406,23 @@
   }
 
 
-  /* ---------- Sound / sight-word pages: Learn (tap a word to swap it in) + Read (self-rate) ----------
-     cfg: id, back, whole?, groups:[{s, label?, note?, words:[{en, icon?}]}], extra?:[{en, s, icon?}]
-     No Hebrew on these pages and no sound unless a speaker button is pressed. */
+  /* ---------- Sound / sight-word pages: Learn (tap a word to swap it in) + Read (self-rate) + optional Test ----------
+     cfg: id, back, whole?, groups:[{s, label?, note?, words:[{en, icon?}]}], extra?:[{en, s, icon?}], test?:[{en, he}]
+     s can be a split pattern like 'a_e' (silent e): both letters are highlighted.
+     No Hebrew on the Learn and Read tabs, and no sound unless a speaker button is pressed.
+     test: adds a Test tab. English word only; tap it to see the Hebrew, then Next. */
   function sounds(cfg) {
     const G = cfg.groups, { stage, tabs } = frame(cfg);
     const META = { learn: ['📖', 'לימוד'], read: ['👀', 'קריאה'] };
+    if (cfg.test && cfg.test.length) META.test = ['🔁', 'חזרה'];
     let view = (location.hash || '').slice(1); if (!META[view]) view = 'learn';
-    let gi = 0, sel = -1, R = null, shuf = true;
+    let gi = 0, sel = -1, R = null, shuf = true, T = null, tshuf = true;
     const hl = (w, t) => {
       if (cfg.whole) return w.split(' ').map((x, k) => [k ? ' ' : '', x.toLowerCase() === t.toLowerCase() ? h('span', { class: 'hl' }, x) : x]).flat();
+      if (t.includes('_')) {
+        const [a, b] = t.split('_'), m = new RegExp(`(${a})([^aeiou]+)(${b})$`, 'i').exec(w);
+        return m ? [w.slice(0, m.index), h('span', { class: 'hl' }, m[1]), m[2], h('span', { class: 'hl' }, m[3])] : [w];
+      }
       const i = w.toLowerCase().indexOf(t.toLowerCase());
       return i < 0 ? [w] : [w.slice(0, i), h('span', { class: 'hl' }, w.slice(i, i + t.length)), w.slice(i + t.length)];
     };
@@ -424,7 +431,25 @@
     function render() {
       stage.replaceChildren();
       tabs.replaceChildren(h('div', {}, Object.keys(META).map(m => h('button', { role: 'tab', 'aria-selected': String(m === view), onclick: () => go(m) }, h('b', {}, META[m][0]), META[m][1]))));
-      (view === 'learn' ? learnV : readV)();
+      ({ learn: learnV, read: readV, test: testV })[view]();
+    }
+    /* Test: English word, tap to see the Hebrew, Next. Shuffle on by default. */
+    function testV() {
+      if (!T) T = { deck: tshuf ? shuffle(cfg.test) : [...cfg.test], i: 0, show: false };
+      if (T.i >= T.deck.length) {
+        cheer();
+        return void stage.append(h('div', { class: 'card' }, h('div', { class: 'emo' }, '🎉'), h('div', { class: 'he big' }, 'סיימת! כל הכבוד'),
+          h('button', { class: 'btn', onclick: () => { T = null; render(); } }, 'להתחיל שוב')));
+      }
+      const w = T.deck[T.i];
+      const cb = h('input', { type: 'checkbox', onchange: () => { tshuf = cb.checked; T = null; render(); } }); cb.checked = tshuf;
+      stage.append(
+        h('div', { class: 'row2' }, h('span', { class: 'cnt' }, `${T.i + 1} / ${T.deck.length}`), h('label', { class: 'sw' }, cb, h('span'), 'ערבוב')),
+        h('button', { class: 'card tap', 'aria-label': 'לחץ כדי להציג או להסתיר את התרגום', onclick: () => { T.show = !T.show; render(); } },
+          T.show ? h('div', { class: 'he big' }, w.he) : h('div', { class: 'en' }, w.en),
+          h('div', { class: 'hint' }, T.show ? '' : 'לחצו על המילה כדי לראות את התרגום')),
+        h('div', { class: 'center' }, spk(w.en)),
+        h('button', { class: 'btn', onclick: () => { T.i++; T.show = false; render(); } }, 'הבא'));
     }
     function learnV() {
       const g = G[gi], w = sel >= 0 ? g.words[sel] : null;

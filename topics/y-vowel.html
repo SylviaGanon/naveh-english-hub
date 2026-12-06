@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Y כתנועה - נווה</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/nave.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="../assets/nave.js"></script>
+<script>
+/* SOUND TOPIC. Learn tab: tap a word and it replaces the sound. Read tab: self-rating.
+   To add a word: copy one { en, icon } inside a group. No Hebrew meanings, no sound unless a speaker button is pressed. */
+NaveSounds.start({
+  id: 'y-vowel',
+  back: 'index.html',
+  groups: [
+    { s: "y", label: "y = i", note: "Y says long i", words: [{ en: "my", icon: "🙋" }, { en: "by", icon: "📍" }, { en: "fly", icon: "🪰" }, { en: "sky", icon: "🌤️" }, { en: "cry", icon: "😢" }, { en: "try", icon: "💪" }, { en: "why", icon: "❓" }] },
+    { s: "y", label: "y = e", note: "Y says long e", words: [{ en: "happy", icon: "😀" }, { en: "baby", icon: "👶" }, { en: "funny", icon: "😂" }, { en: "sunny", icon: "☀️" }, { en: "puppy", icon: "🐶" }] }
+  ]
+});
+</script>
+</body>
+</html>
