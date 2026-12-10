@@ -279,8 +279,15 @@
       last = o; const W = o.words || [], S = o.sents || [];
       ttl.textContent = key ? 'מפתח תשובות למורה' : (o.title || 'מבחן באנגלית');
       sub.textContent = o.sub || ''; sub.hidden = !o.sub;
-      const units = W.length + S.length * 2 + (S.length ? 1.5 : 0);
-      sheet.style.setProperty('--rh', String(Math.max(5, Math.min(9.5, Math.floor(780 / Math.max(units, 1)) / 10))));
+      /* 6+ words: two columns (first half on the right, second half on the left) */
+      const two = W.length >= 6, wr = two ? Math.ceil(W.length / 2) : W.length;
+      rows.classList.toggle('two', two);
+      rows.style.gridTemplateRows = two ? `repeat(${wr}, auto)` : '';
+      const units = wr + S.length * 2 + (S.length ? 1.5 : 0);
+      /* --fs = text size, --gap = space between rows. Start roomy, then fit (below). */
+      let gap = Math.max(1, Math.min(6, Math.floor(60 / Math.max(units, 1)))), fs = 1, hs = 1;
+      const setV = () => { sheet.style.setProperty('--gap', String(gap)); sheet.style.setProperty('--fs', String(fs)); sheet.style.setProperty('--hs', String(hs)); };
+      gap = sheet.clientWidth ? 8 : gap; setV();
       wInst.hidden = rows.hidden = !W.length;
       sInst.hidden = srows.hidden = !S.length;
       rows.replaceChildren(...W.map((w, i) => h('div', { class: 'r' }, h('b', {}, `${i + 1}.`), h('span', { class: 'pw' }, w.en), h('span', { class: 'ln' }, key ? w.he : ''))));
@@ -288,6 +295,14 @@
         h('div', { class: 'se' }, h('b', {}, `${W.length + i + 1}.`), h('span', { dir: 'ltr' }, s.en)),
         h('div', { class: 'ln sln' }, key ? (s.he || '') : ''))));
       score.textContent = `ציון: ____ / ${W.length + S.length}`;
+      /* Keep it on one A4 page: shrink the rows a little until everything fits */
+      const pw = sheet.clientWidth;
+      if (pw) {
+        sheet.style.minHeight = '0';
+        /* shrink the spacing first; only if that is not enough, make the text a little smaller */
+        for (let g = 0; g < 200 && sheet.scrollHeight > pw * 1.4; g++) { if (gap > 0.5) gap -= 0.25; else if (fs > 0.75) fs -= 0.02; else if (hs > 0.7) { hs -= 0.03; } else if (fs > 0.5) fs -= 0.02; else break; setV(); }
+        sheet.style.minHeight = '';
+      }
     }
     function print(k, redraw) {
       key = k; redraw ? redraw() : draw(last);
