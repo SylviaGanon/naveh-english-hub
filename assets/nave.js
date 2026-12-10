@@ -61,7 +61,7 @@
     const CAN_PRINT = cfg.print !== false;
     const META = { learn: ['📖', 'לימוד'], mc: ['👆', 'בחירה'], type: ['⌨️', 'הקלדה'], review: ['🔁', 'חזרה'] };
     const S = { li: 0, shuf: { mc: true, type: true, review: true }, mc: null, type: null, review: null };
-    const sel = new Set(W.map(w => w.en));
+    const sel = new Set(W.map(w => w.en)), selS = new Set();
 
     let view = (location.hash || '').slice(1);
     if (!(MODS.includes(view) || (view === 'print' && CAN_PRINT))) view = MODS[0];
@@ -206,16 +206,23 @@
         h('button', { class: nextMode ? 'btn alt' : 'btn', onclick: () => { S[m] = null; render(); } }, 'עוד פעם')));
     }
 
-    /* Teacher: choose which words go on the paper test, then print (save as PDF from the print dialog) */
+    /* Teacher: choose which words (and sentences) go on the paper test, then print (save as PDF from the print dialog).
+       Sentences: from cfg.sentences in the page file (every device), plus ones typed here (saved in this browser only). */
     function printView() {
       const name = (cfg.testTitle || cfg.title).replace(/[\p{Extended_Pictographic}️]/gu, '').trim();
+      const SKEY = `nave-${cfg.id}-sentences`;
+      const fileS = (cfg.sentences || []).map(s => ({ ...s, file: true }));
+      let myS = store.get(SKEY, []);
+      const allS = () => [...fileS, ...myS];
       let keyMode = false;
       const ttl = h('h2'), rows = h('div', { class: 'rows' }), score = h('div', { class: 'score' });
+      const wInst = h('p', { class: 'inst' }, 'כתבו ליד כל מילה באנגלית את התרגום שלה בעברית.');
+      const sInst = h('p', { class: 'inst sinst' }, 'קראו כל משפט וכתבו מתחתיו את התרגום שלו בעברית.');
+      const srows = h('div', { class: 'srows' });
       const sheet = h('div', { class: 'sheet' }, ttl,
         h('div', { class: 'sub' }, name),
         h('div', { class: 'fields' }, h('div', {}, 'שם: ', h('i')), h('div', {}, 'תאריך: ', h('i'))),
-        h('p', { class: 'inst' }, 'כתבו ליד כל מילה באנגלית את התרגום שלה בעברית.'),
-        rows, score);
+        wInst, rows, sInst, srows, score);
       const count = h('div', { class: 'cnt', style: 'text-align:center;margin:10px 0' });
       const bT = h('button', { class: 'btn', onclick: () => doPrint(false) }, 'הדפס מבחן');
       const bK = h('button', { class: 'btn alt', onclick: () => doPrint(true) }, 'הדפס מפתח למורה');
@@ -226,14 +233,45 @@
       }));
       const setAll = on => { on ? W.forEach(w => sel.add(w.en)) : sel.clear(); list.querySelectorAll('input').forEach(c => c.checked = on); draw(); };
 
+      /* Sentences chooser + add form */
+      const sList = h('div', { class: 'slist' });
+      const inEn = h('input', { type: 'text', dir: 'ltr', placeholder: 'The cat is on the mat.', 'aria-label': 'משפט באנגלית' });
+      const inHe = h('input', { type: 'text', dir: 'rtl', placeholder: 'החתול על השטיחון.', 'aria-label': 'תרגום לעברית (למפתח)' });
+      const addS = () => {
+        const en = inEn.value.trim(), he = inHe.value.trim();
+        if (!en) return inEn.focus();
+        myS = [...myS, { en, he }]; store.set(SKEY, myS); selS.add(en);
+        inEn.value = inHe.value = ''; drawS(); draw(); inEn.focus();
+      };
+      inHe.addEventListener('keydown', e => { if (e.key === 'Enter') addS(); });
+      inEn.addEventListener('keydown', e => { if (e.key === 'Enter') inHe.focus(); });
+      function drawS() {
+        const S = allS();
+        sList.replaceChildren(...(S.length ? S.map(s => {
+          const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selS.add(s.en) : selS.delete(s.en); draw(); } });
+          cb.checked = selS.has(s.en);
+          return h('div', { class: 'spick' },
+            h('label', {}, cb, h('span', {}, h('span', { class: 'en2', dir: 'ltr' }, s.en), s.he ? h('small', {}, s.he) : null)),
+            s.file ? null : h('button', { class: 'del', 'aria-label': 'מחק משפט', onclick: () => {
+              myS = myS.filter(x => x !== s); store.set(SKEY, myS); selS.delete(s.en); drawS(); draw();
+            } }, '✕'));
+        }) : [h('div', { class: 'cnt' }, 'עדיין אין משפטים. הוסיפו משפט למטה.')]));
+      }
+
       function draw() {
-        const L = W.filter(w => sel.has(w.en));
-        count.textContent = `נבחרו ${L.length} מתוך ${W.length} מילים`;
+        const L = W.filter(w => sel.has(w.en)), LS = allS().filter(s => selS.has(s.en));
+        count.textContent = `נבחרו ${L.length} מילים ו-${LS.length} משפטים`;
         ttl.textContent = keyMode ? 'מפתח תשובות למורה' : 'מבחן באנגלית';
-        sheet.style.setProperty('--rh', String(Math.max(5, Math.min(9.5, Math.floor(780 / Math.max(L.length, 1)) / 10))));
+        const units = L.length + LS.length * 2 + (LS.length ? 1.5 : 0);
+        sheet.style.setProperty('--rh', String(Math.max(5, Math.min(9.5, Math.floor(780 / Math.max(units, 1)) / 10))));
+        wInst.hidden = rows.hidden = !L.length;
+        sInst.hidden = srows.hidden = !LS.length;
         rows.replaceChildren(...L.map((w, i) => h('div', { class: 'r' }, h('b', {}, `${i + 1}.`), h('span', { class: 'pw' }, w.en), h('span', { class: 'ln' }, keyMode ? w.he : ''))));
-        score.textContent = `ציון: ____ / ${L.length}`;
-        bT.disabled = bK.disabled = !L.length;
+        srows.replaceChildren(...LS.map((s, i) => h('div', { class: 'sr' },
+          h('div', { class: 'se' }, h('b', {}, `${L.length + i + 1}.`), h('span', { dir: 'ltr' }, s.en)),
+          h('div', { class: 'ln sln' }, keyMode ? (s.he || '') : ''))));
+        score.textContent = `ציון: ____ / ${L.length + LS.length}`;
+        bT.disabled = bK.disabled = !(L.length + LS.length);
       }
       function doPrint(k) {
         keyMode = k; draw();
@@ -251,11 +289,16 @@
           h('div', { class: 'two', style: 'margin-bottom:8px' },
             h('button', { class: 'btn alt', onclick: () => setAll(true) }, 'בחר הכל'),
             h('button', { class: 'btn alt', onclick: () => setAll(false) }, 'נקה הכל')),
+          h('h2', { style: 'margin-top:18px' }, 'משפטים לתרגום'),
+          h('p', {}, 'סמנו משפטים למבחן. משפט חדש: כתבו אותו באנגלית, ואת התרגום לעברית בשביל המפתח.'),
+          sList,
+          h('div', { class: 'sadd' }, inEn, inHe, h('button', { class: 'btn alt', onclick: addS }, 'הוסף משפט')),
+          h('p', { class: 'snote' }, 'משפטים שמוסיפים כאן נשמרים רק בדפדפן הזה.'),
           count,
           h('div', { class: 'two' }, bT, bK),
           h('button', { class: 'lnk', onclick: () => go(MODS[0]) }, 'חזרה לשיעור')),
         h('div', { class: 'paper' }, sheet));
-      draw();
+      drawS(); draw();
     }
 
     render();
