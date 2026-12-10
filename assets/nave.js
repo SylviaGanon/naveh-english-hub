@@ -3,6 +3,7 @@
    NaveIndex.home() / NaveIndex.list('topics'|'quizzes') build the menu pages from assets/registry.js. */
 (function () {
   'use strict';
+  const BASE = ((document.currentScript && document.currentScript.src) || '').replace(/assets\/nave\.js.*$/, '');
 
   const store = {
     get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
@@ -61,7 +62,7 @@
     const CAN_PRINT = cfg.print !== false;
     const META = { learn: ['📖', 'לימוד'], mc: ['👆', 'בחירה'], type: ['⌨️', 'הקלדה'], review: ['🔁', 'חזרה'] };
     const S = { li: 0, shuf: { mc: true, type: true, review: true }, mc: null, type: null, review: null };
-    const sel = new Set(W.map(w => w.en)), selS = new Set();
+    const sel = new Set(W.map(w => w.en)), selS = new Set(), selX = new Map();
 
     let view = (location.hash || '').slice(1);
     if (!(MODS.includes(view) || (view === 'print' && CAN_PRINT))) view = MODS[0];
@@ -231,6 +232,27 @@
         cb.checked = sel.has(w.en);
         return h('label', { class: 'pick' }, cb, h('span', { class: 'en2' }, w.en), h('span', {}, w.he));
       }));
+      /* Words from topics (sight words, pronouns...): read from the topic pages, so they always match the site */
+      const inWeek = new Set(W.map(w => w.en.toLowerCase()));
+      const tSel = h('select', { class: 'tsel', 'aria-label': 'בחירת נושא' }, h('option', { value: '' }, 'טוען נושאים...'));
+      const tList = h('div', { class: 'plist' }), xNote = h('div', { class: 'xnote' });
+      let TOP = [];
+      function drawT() {
+        const tp = TOP.find(x => String(x.n) === tSel.value);
+        tList.replaceChildren(...(tp ? tp.words.filter(w => !inWeek.has(w.en.toLowerCase())).map(w => {
+          const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selX.set(w.en, w) : selX.delete(w.en); drawT(); draw(); } });
+          cb.checked = selX.has(w.en);
+          return h('label', { class: 'pick' }, cb, h('span', { class: 'en2' }, w.en), h('span', {}, w.he));
+        }) : []));
+        xNote.replaceChildren(...(selX.size ? [h('span', {}, 'נוספו מנושאים: '), h('span', { dir: 'ltr' }, [...selX.keys()].join(', ')), ' ',
+          h('button', { class: 'lnk inl', onclick: () => { selX.clear(); drawT(); draw(); } }, 'נקה')] : []));
+      }
+      tSel.addEventListener('change', drawT);
+      topicWords().then(list => {
+        TOP = list;
+        tSel.replaceChildren(h('option', { value: '' }, list.length ? 'בחרו נושא' : 'אין נושאים עם מילים'),
+          ...list.map(x => h('option', { value: String(x.n) }, `${x.n}. ${x.title} (${x.sub})`)));
+      });
       const setAll = on => { on ? W.forEach(w => sel.add(w.en)) : sel.clear(); list.querySelectorAll('input').forEach(c => c.checked = on); draw(); };
 
       /* Sentences chooser + add form */
@@ -259,7 +281,7 @@
       }
 
       function draw() {
-        const L = W.filter(w => sel.has(w.en)), LS = allS().filter(s => selS.has(s.en));
+        const L = [...W.filter(w => sel.has(w.en)), ...selX.values()], LS = allS().filter(s => selS.has(s.en));
         count.textContent = `נבחרו ${L.length} מילים ו-${LS.length} משפטים`;
         ttl.textContent = keyMode ? 'מפתח תשובות למורה' : 'מבחן באנגלית';
         const units = L.length + LS.length * 2 + (LS.length ? 1.5 : 0);
@@ -289,6 +311,9 @@
           h('div', { class: 'two', style: 'margin-bottom:8px' },
             h('button', { class: 'btn alt', onclick: () => setAll(true) }, 'בחר הכל'),
             h('button', { class: 'btn alt', onclick: () => setAll(false) }, 'נקה הכל')),
+          h('h2', { style: 'margin-top:18px' }, 'מילים מנושאים'),
+          h('p', {}, 'בחרו נושא וסמנו מילים להוסיף למבחן, למשל ', h('span', { dir: 'ltr' }, 'and, in, on'), '.'),
+          tSel, tList, xNote,
           h('h2', { style: 'margin-top:18px' }, 'משפטים לתרגום'),
           h('p', {}, 'סמנו משפטים למבחן. משפט חדש: כתבו אותו באנגלית, ואת התרגום לעברית בשביל המפתח.'),
           sList,
@@ -306,6 +331,26 @@
 
   /* ---------- Menu pages, built from assets/registry.js ---------- */
   const REG = () => window.NAVE_REGISTRY || { topics: [], quizzes: [] };
+
+  /* Words with Hebrew from every topic page: NaveQuiz words, the sight-word test lists, and the pronouns page. */
+  let TW = null;
+  function topicWords() {
+    if (TW) return TW;
+    const reg = window.NAVE_REGISTRY ? Promise.resolve() : new Promise(ok => {
+      const s = document.createElement('script'); s.src = BASE + 'assets/registry.js'; s.onload = s.onerror = ok; document.head.append(s);
+    });
+    TW = reg.then(() => Promise.all(REG().topics.map(t => fetch(BASE + t.href).then(r => r.ok ? r.text() : '').catch(() => '').then(txt => {
+      let list = [];
+      try {
+        const m = txt.match(/Nave(?:Quiz|Sounds)\.start\(([\s\S]*?)\);\s*<\/script>/);
+        if (m) { const c = Function('return (' + m[1] + ')')(); list = (c.words && c.words.length && c.words[0].he) ? c.words : (c.test || []); }
+        else { const p = txt.match(/const pronounsData = (\[[\s\S]*?\]);/); if (p) list = Function('return ' + p[1])(); }
+      } catch (e) { list = []; }
+      const seen = new Set();
+      return { n: t.n, title: t.title, sub: t.sub, words: list.filter(w => w && w.en && w.he && !seen.has(w.en.toLowerCase()) && seen.add(w.en.toLowerCase())).map(w => ({ en: w.en, he: w.he })) };
+    })))).then(a => a.filter(x => x.words.length));
+    return TW;
+  }
   const row = (it, base) => h('a', { class: 'item' + (it.soon ? ' soon' : '') + (it.now ? ' now' : ''), href: base + it.href },
     h('div', {}, it.n ? h('span', { class: 'num' }, it.n) : null, it.title, it.tag ? h('span', { class: 'tag' }, it.tag) : null),
     h('small', { style: 'unicode-bidi:plaintext' }, it.sub || ''));
