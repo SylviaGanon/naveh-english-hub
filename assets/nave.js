@@ -62,7 +62,7 @@
     const CAN_PRINT = cfg.print !== false;
     const META = { learn: ['📖', 'לימוד'], mc: ['👆', 'בחירה'], type: ['⌨️', 'הקלדה'], review: ['🔁', 'חזרה'] };
     const S = { li: 0, shuf: { mc: true, type: true, review: true }, mc: null, type: null, review: null };
-    const sel = new Set(W.map(w => w.en)), selS = new Set(), selX = new Map();
+    const sel = new Set(W.map(w => w.en)), selS = new Set();
 
     let view = (location.hash || '').slice(1);
     if (!(MODS.includes(view) || (view === 'print' && CAN_PRINT))) view = MODS[0];
@@ -215,94 +215,31 @@
       const fileS = (cfg.sentences || []).map(s => ({ ...s, file: true }));
       let myS = store.get(SKEY, []);
       const allS = () => [...fileS, ...myS];
-      let keyMode = false;
-      const ttl = h('h2'), rows = h('div', { class: 'rows' }), score = h('div', { class: 'score' });
-      const wInst = h('p', { class: 'inst' }, 'כתבו ליד כל מילה באנגלית את התרגום שלה בעברית.');
-      const sInst = h('p', { class: 'inst sinst' }, 'קראו כל משפט וכתבו מתחתיו את התרגום שלו בעברית.');
-      const srows = h('div', { class: 'srows' });
-      const sheet = h('div', { class: 'sheet' }, ttl,
-        h('div', { class: 'sub' }, name),
-        h('div', { class: 'fields' }, h('div', {}, 'שם: ', h('i')), h('div', {}, 'תאריך: ', h('i'))),
-        wInst, rows, sInst, srows, score);
+      const P = paper();
       const count = h('div', { class: 'cnt', style: 'text-align:center;margin:10px 0' });
-      const bT = h('button', { class: 'btn', onclick: () => doPrint(false) }, 'הדפס מבחן');
-      const bK = h('button', { class: 'btn alt', onclick: () => doPrint(true) }, 'הדפס מפתח למורה');
+      const bT = h('button', { class: 'btn', onclick: () => P.print(false, draw) }, 'הדפס מבחן');
+      const bK = h('button', { class: 'btn alt', onclick: () => P.print(true, draw) }, 'הדפס מפתח למורה');
       const list = h('div', { class: 'plist' }, W.map(w => {
         const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? sel.add(w.en) : sel.delete(w.en); draw(); } });
         cb.checked = sel.has(w.en);
         return h('label', { class: 'pick' }, cb, h('span', { class: 'en2' }, w.en), h('span', {}, w.he));
       }));
-      /* Words from topics (sight words, pronouns...): read from the topic pages, so they always match the site */
-      const inWeek = new Set(W.map(w => w.en.toLowerCase()));
-      const tSel = h('select', { class: 'tsel', 'aria-label': 'בחירת נושא' }, h('option', { value: '' }, 'טוען נושאים...'));
-      const tList = h('div', { class: 'plist' }), xNote = h('div', { class: 'xnote' });
-      let TOP = [];
-      function drawT() {
-        const tp = TOP.find(x => String(x.n) === tSel.value);
-        tList.replaceChildren(...(tp ? tp.words.filter(w => !inWeek.has(w.en.toLowerCase())).map(w => {
-          const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selX.set(w.en, w) : selX.delete(w.en); drawT(); draw(); } });
-          cb.checked = selX.has(w.en);
-          return h('label', { class: 'pick' }, cb, h('span', { class: 'en2' }, w.en), h('span', {}, w.he));
-        }) : []));
-        xNote.replaceChildren(...(selX.size ? [h('span', {}, 'נוספו מנושאים: '), h('span', { dir: 'ltr' }, [...selX.keys()].join(', ')), ' ',
-          h('button', { class: 'lnk inl', onclick: () => { selX.clear(); drawT(); draw(); } }, 'נקה')] : []));
-      }
-      tSel.addEventListener('change', drawT);
-      topicWords().then(list => {
-        TOP = list;
-        tSel.replaceChildren(h('option', { value: '' }, list.length ? 'בחרו נושא' : 'אין נושאים עם מילים'),
-          ...list.map(x => h('option', { value: String(x.n) }, `${x.n}. ${x.title} (${x.sub})`)));
-      });
       const setAll = on => { on ? W.forEach(w => sel.add(w.en)) : sel.clear(); list.querySelectorAll('input').forEach(c => c.checked = on); draw(); };
-
-      /* Sentences chooser + add form */
       const sList = h('div', { class: 'slist' });
-      const inEn = h('input', { type: 'text', dir: 'ltr', placeholder: 'The cat is on the mat.', 'aria-label': 'משפט באנגלית' });
-      const inHe = h('input', { type: 'text', dir: 'rtl', placeholder: 'החתול על השטיחון.', 'aria-label': 'תרגום לעברית (למפתח)' });
-      const addS = () => {
-        const en = inEn.value.trim(), he = inHe.value.trim();
-        if (!en) return inEn.focus();
-        myS = [...myS, { en, he }]; store.set(SKEY, myS); selS.add(en);
-        inEn.value = inHe.value = ''; drawS(); draw(); inEn.focus();
-      };
-      inHe.addEventListener('keydown', e => { if (e.key === 'Enter') addS(); });
-      inEn.addEventListener('keydown', e => { if (e.key === 'Enter') inHe.focus(); });
+      const form = sentenceForm(s => { myS = [...myS, s]; store.set(SKEY, myS); selS.add(s.en); drawS(); draw(); });
       function drawS() {
         const S = allS();
-        sList.replaceChildren(...(S.length ? S.map(s => {
-          const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? selS.add(s.en) : selS.delete(s.en); draw(); } });
-          cb.checked = selS.has(s.en);
-          return h('div', { class: 'spick' },
-            h('label', {}, cb, h('span', {}, h('span', { class: 'en2', dir: 'ltr' }, s.en), s.he ? h('small', {}, s.he) : null)),
-            s.file ? null : h('button', { class: 'del', 'aria-label': 'מחק משפט', onclick: () => {
-              myS = myS.filter(x => x !== s); store.set(SKEY, myS); selS.delete(s.en); drawS(); draw();
-            } }, '✕'));
-        }) : [h('div', { class: 'cnt' }, 'עדיין אין משפטים. הוסיפו משפט למטה.')]));
+        sList.replaceChildren(...(S.length ? S.map(s => sentenceRow(s, selS.has(s.en),
+          on => { on ? selS.add(s.en) : selS.delete(s.en); draw(); },
+          s.file ? null : () => { myS = myS.filter(x => x !== s); store.set(SKEY, myS); selS.delete(s.en); drawS(); draw(); }))
+          : [h('div', { class: 'cnt' }, 'עדיין אין משפטים. הוסיפו משפט למטה.')]));
       }
-
       function draw() {
-        const L = [...W.filter(w => sel.has(w.en)), ...selX.values()], LS = allS().filter(s => selS.has(s.en));
-        count.textContent = `נבחרו ${L.length} מילים ו-${LS.length} משפטים`;
-        ttl.textContent = keyMode ? 'מפתח תשובות למורה' : 'מבחן באנגלית';
-        const units = L.length + LS.length * 2 + (LS.length ? 1.5 : 0);
-        sheet.style.setProperty('--rh', String(Math.max(5, Math.min(9.5, Math.floor(780 / Math.max(units, 1)) / 10))));
-        wInst.hidden = rows.hidden = !L.length;
-        sInst.hidden = srows.hidden = !LS.length;
-        rows.replaceChildren(...L.map((w, i) => h('div', { class: 'r' }, h('b', {}, `${i + 1}.`), h('span', { class: 'pw' }, w.en), h('span', { class: 'ln' }, keyMode ? w.he : ''))));
-        srows.replaceChildren(...LS.map((s, i) => h('div', { class: 'sr' },
-          h('div', { class: 'se' }, h('b', {}, `${L.length + i + 1}.`), h('span', { dir: 'ltr' }, s.en)),
-          h('div', { class: 'ln sln' }, keyMode ? (s.he || '') : ''))));
-        score.textContent = `ציון: ____ / ${L.length + LS.length}`;
-        bT.disabled = bK.disabled = !(L.length + LS.length);
+        const Lw = W.filter(w => sel.has(w.en)), LS = allS().filter(s => selS.has(s.en));
+        count.textContent = `נבחרו ${Lw.length} מילים ו-${LS.length} משפטים`;
+        P.draw({ sub: name, words: Lw, sents: LS });
+        bT.disabled = bK.disabled = !(Lw.length + LS.length);
       }
-      function doPrint(k) {
-        keyMode = k; draw();
-        const old = document.title;
-        document.title = `מבחן ${name}${k ? ' - מפתח' : ''}`;
-        addEventListener('afterprint', () => { document.title = old; keyMode = false; draw(); }, { once: true });
-        window.print();
-      }
-
       stage.append(
         h('div', { class: 'chooser' },
           h('h2', {}, 'בחירת מילים למבחן'),
@@ -311,18 +248,15 @@
           h('div', { class: 'two', style: 'margin-bottom:8px' },
             h('button', { class: 'btn alt', onclick: () => setAll(true) }, 'בחר הכל'),
             h('button', { class: 'btn alt', onclick: () => setAll(false) }, 'נקה הכל')),
-          h('h2', { style: 'margin-top:18px' }, 'מילים מנושאים'),
-          h('p', {}, 'בחרו נושא וסמנו מילים להוסיף למבחן, למשל ', h('span', { dir: 'ltr' }, 'and, in, on'), '.'),
-          tSel, tList, xNote,
           h('h2', { style: 'margin-top:18px' }, 'משפטים לתרגום'),
           h('p', {}, 'סמנו משפטים למבחן. משפט חדש: כתבו אותו באנגלית, ואת התרגום לעברית בשביל המפתח.'),
-          sList,
-          h('div', { class: 'sadd' }, inEn, inHe, h('button', { class: 'btn alt', onclick: addS }, 'הוסף משפט')),
+          sList, form,
           h('p', { class: 'snote' }, 'משפטים שמוסיפים כאן נשמרים רק בדפדפן הזה.'),
           count,
           h('div', { class: 'two' }, bT, bK),
+          h('a', { class: 'lnk center', href: BASE + 'teacher.html' }, 'מבחן משולב: מילים מכמה שבועות ונושאים'),
           h('button', { class: 'lnk', onclick: () => go(MODS[0]) }, 'חזרה לשיעור')),
-        h('div', { class: 'paper' }, sheet));
+        h('div', { class: 'paper' }, P.sheet));
       drawS(); draw();
     }
 
@@ -332,24 +266,233 @@
   /* ---------- Menu pages, built from assets/registry.js ---------- */
   const REG = () => window.NAVE_REGISTRY || { topics: [], quizzes: [] };
 
-  /* Words with Hebrew from every topic page: NaveQuiz words, the sight-word test lists, and the pronouns page. */
-  let TW = null;
-  function topicWords() {
-    if (TW) return TW;
+  /* ---------- Shared paper test (weekly teacher screen + test builder) ---------- */
+  function paper() {
+    let key = false, last = null;
+    const ttl = h('h2'), sub = h('div', { class: 'sub' }), rows = h('div', { class: 'rows' }), srows = h('div', { class: 'srows' }), score = h('div', { class: 'score' });
+    const wInst = h('p', { class: 'inst' }, 'כתבו ליד כל מילה באנגלית את התרגום שלה בעברית.');
+    const sInst = h('p', { class: 'inst sinst' }, 'קראו כל משפט וכתבו מתחתיו את התרגום שלו בעברית.');
+    const sheet = h('div', { class: 'sheet' }, ttl, sub,
+      h('div', { class: 'fields' }, h('div', {}, 'שם: ', h('i')), h('div', {}, 'תאריך: ', h('i'))),
+      wInst, rows, sInst, srows, score);
+    function draw(o) {
+      last = o; const W = o.words || [], S = o.sents || [];
+      ttl.textContent = key ? 'מפתח תשובות למורה' : (o.title || 'מבחן באנגלית');
+      sub.textContent = o.sub || ''; sub.hidden = !o.sub;
+      const units = W.length + S.length * 2 + (S.length ? 1.5 : 0);
+      sheet.style.setProperty('--rh', String(Math.max(5, Math.min(9.5, Math.floor(780 / Math.max(units, 1)) / 10))));
+      wInst.hidden = rows.hidden = !W.length;
+      sInst.hidden = srows.hidden = !S.length;
+      rows.replaceChildren(...W.map((w, i) => h('div', { class: 'r' }, h('b', {}, `${i + 1}.`), h('span', { class: 'pw' }, w.en), h('span', { class: 'ln' }, key ? w.he : ''))));
+      srows.replaceChildren(...S.map((s, i) => h('div', { class: 'sr' },
+        h('div', { class: 'se' }, h('b', {}, `${W.length + i + 1}.`), h('span', { dir: 'ltr' }, s.en)),
+        h('div', { class: 'ln sln' }, key ? (s.he || '') : ''))));
+      score.textContent = `ציון: ____ / ${W.length + S.length}`;
+    }
+    function print(k, redraw) {
+      key = k; redraw ? redraw() : draw(last);
+      const old = document.title;
+      document.title = `${(last && (last.title || '')) || 'מבחן'} ${(last && last.sub) || ''}${k ? ' - מפתח' : ''}`.trim();
+      addEventListener('afterprint', () => { document.title = old; key = false; redraw ? redraw() : draw(last); }, { once: true });
+      window.print();
+    }
+    return { sheet, draw, print };
+  }
+  function sentenceForm(onAdd) {
+    const inEn = h('input', { type: 'text', dir: 'ltr', placeholder: 'The cat is on the mat.', 'aria-label': 'משפט באנגלית' });
+    const inHe = h('input', { type: 'text', dir: 'rtl', placeholder: 'החתול על השטיחון.', 'aria-label': 'תרגום לעברית (למפתח)' });
+    const add = () => { const en = inEn.value.trim(), he = inHe.value.trim(); if (!en) return inEn.focus(); onAdd({ en, he }); inEn.value = inHe.value = ''; inEn.focus(); };
+    inHe.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+    inEn.addEventListener('keydown', e => { if (e.key === 'Enter') inHe.focus(); });
+    return h('div', { class: 'sadd' }, inEn, inHe, h('button', { class: 'btn alt', onclick: add }, 'הוסף משפט'));
+  }
+  function sentenceRow(s, on, onToggle, onDel, extra) {
+    const cb = h('input', { type: 'checkbox', onchange: () => onToggle(cb.checked) }); cb.checked = on;
+    return h('div', { class: 'spick' + (on ? ' on' : '') },
+      h('label', {}, cb, h('span', {}, h('span', { class: 'en2', dir: 'ltr' }, s.en), s.he ? h('small', {}, s.he) : null, extra || null)),
+      onDel ? h('button', { class: 'del', 'aria-label': 'מחק משפט', onclick: onDel }, '✕') : null);
+  }
+
+  /* Everything on the site with Hebrew meanings: weekly tests (words + sentences) and word topics.
+     Read straight from the pages, so it always matches the site. */
+  let SITE = null;
+  function siteData() {
+    if (SITE) return SITE;
     const reg = window.NAVE_REGISTRY ? Promise.resolve() : new Promise(ok => {
       const s = document.createElement('script'); s.src = BASE + 'assets/registry.js'; s.onload = s.onerror = ok; document.head.append(s);
     });
-    TW = reg.then(() => Promise.all(REG().topics.map(t => fetch(BASE + t.href).then(r => r.ok ? r.text() : '').catch(() => '').then(txt => {
-      let list = [];
+    const read = href => fetch(BASE + href).then(r => r.ok ? r.text() : '').catch(() => '').then(txt => {
       try {
         const m = txt.match(/Nave(?:Quiz|Sounds)\.start\(([\s\S]*?)\);\s*<\/script>/);
-        if (m) { const c = Function('return (' + m[1] + ')')(); list = (c.words && c.words.length && c.words[0].he) ? c.words : (c.test || []); }
-        else { const p = txt.match(/const pronounsData = (\[[\s\S]*?\]);/); if (p) list = Function('return ' + p[1])(); }
-      } catch (e) { list = []; }
-      const seen = new Set();
-      return { n: t.n, title: t.title, sub: t.sub, words: list.filter(w => w && w.en && w.he && !seen.has(w.en.toLowerCase()) && seen.add(w.en.toLowerCase())).map(w => ({ en: w.en, he: w.he })) };
-    })))).then(a => a.filter(x => x.words.length));
-    return TW;
+        if (m) { const c = Function('return (' + m[1] + ')')(); return { id: c.id, words: (c.words && c.words.length && c.words[0].he) ? c.words : (c.test || []), sentences: c.sentences || [] }; }
+        const p = txt.match(/const pronounsData = (\[[\s\S]*?\]);/);
+        if (p) return { id: 'pronouns', words: Function('return ' + p[1])(), sentences: [] };
+      } catch (e) {}
+      return { words: [], sentences: [] };
+    });
+    const clean = list => { const seen = new Set(); return list.filter(w => w && w.en && w.he && !seen.has(w.en.toLowerCase()) && seen.add(w.en.toLowerCase())).map(w => ({ en: w.en, he: w.he })); };
+    SITE = reg.then(() => {
+      const R = REG();
+      return Promise.all([
+        Promise.all(R.quizzes.map(q => read(q.href).then(d => ({ kind: 'w', key: 'w' + q.week, n: q.week, id: d.id, title: q.title, sub: q.sub, future: R.currentWeek != null && q.week > R.currentWeek, words: clean(d.words), sentences: d.sentences })))),
+        Promise.all(R.topics.map(t => read(t.href).then(d => ({ kind: 't', key: 't' + t.n, n: t.n, id: d.id, title: t.title, sub: t.sub, words: clean(d.words), sentences: [] }))))
+      ]).then(([qs, ts]) => ({ weeks: qs.filter(x => x.words.length).sort((x, y) => x.n - y.n), topics: ts.filter(x => x.words.length), currentWeek: R.currentWeek }));
+    });
+    return SITE;
+  }
+
+  /* ---------- Test builder (teacher.html): words from any weeks and topics, retest words, sentences ---------- */
+  function teacher() {
+    const DKEY = 'nave-teacher-draft', HKEY = 'nave-teacher-tests', BKEY = 'nave-sentence-bank';
+    let D = Object.assign({ title: 'מבחן באנגלית', sub: '', words: [], sents: [] }, store.get(DKEY, {}));
+    let bank = store.get(BKEY, []), DATA = null, src = '', q = '';
+    const save = () => store.set(DKEY, D);
+    const has = en => D.words.some(w => w.en.toLowerCase() === en.toLowerCase());
+    const addW = (w, from) => { if (!has(w.en)) D.words.push({ en: w.en, he: w.he, from }); };
+    const delW = en => { D.words = D.words.filter(w => w.en.toLowerCase() !== en.toLowerCase()); };
+    const hasS = en => D.sents.some(s => s.en === en);
+    const P = paper();
+    const app = document.getElementById('app');
+    const srcBox = h('div'), sentBox = h('div'), testBox = h('div'), histBox = h('div');
+    app.replaceChildren(
+      h('div', { class: 'bar noprint' }, h('a', { class: 'back', href: BASE + 'index.html' }, '→ בית')),
+      h('main', { class: 'wrap plain tb' },
+        h('div', { class: 'tbl noprint' },
+          h('h1', {}, 'בניית מבחן למורה'),
+          h('section', { class: 'chooser' }, h('h2', {}, '1. מילים'), h('p', {}, 'בחרו שבוע או נושא וסמנו מילים. אפשר לשלב כמה שבועות ונושאים.'), srcBox),
+          h('section', { class: 'chooser' }, h('h2', {}, '2. משפטים'), h('p', {}, 'משפטים עם מילים שכבר במבחן מופיעים ראשונים.'), sentBox),
+          h('section', { class: 'chooser' }, h('h2', {}, '3. המבחן'), testBox),
+          histBox),
+        h('div', { class: 'paper tbp' }, P.sheet)));
+
+    /* Words he got wrong in the app's choice and typing tests (saved in this browser) */
+    function retest() {
+      if (!DATA) return [];
+      const out = [], seen = new Set();
+      DATA.weeks.forEach(wk => ['mc', 'type'].forEach(m => {
+        const r = store.get(`nave-${wk.id}-${m}`, null);
+        (r && r.shaky || []).forEach(en => {
+          const w = wk.words.find(x => x.en === en);
+          if (w && !seen.has(en.toLowerCase())) { seen.add(en.toLowerCase()); out.push({ ...w, wk: wk.n }); }
+        });
+      }));
+      return out;
+    }
+    const sources = () => {
+      if (!DATA) return [];
+      const r = retest();
+      return [...(r.length ? [{ key: 'r', label: 'לתרגל שוב', words: r, tag: 'חזרה' }] : []),
+        ...DATA.weeks.map(x => ({ key: x.key, label: 'שבוע ' + x.n, words: x.words, tag: 'ש' + x.n, future: x.future, now: x.n === DATA.currentWeek })),
+        ...DATA.topics.map(x => ({ key: x.key, label: `${x.n}. ${x.title}`, words: x.words, tag: 'נ' + x.n, small: x.sub }))];
+    };
+    function drawSrc() {
+      if (!DATA) return srcBox.replaceChildren(h('div', { class: 'cnt' }, 'טוען...'));
+      const S = sources(), cur = S.find(x => x.key === src);
+      const chip = x => h('button', { class: 'chip src' + (x.key === src ? ' on' : '') + (x.future ? ' fut' : ''), 'aria-pressed': String(x.key === src),
+        onclick: () => { src = x.key === src ? '' : x.key; drawSrc(); } }, x.label, x.now ? ' •' : '');
+      const groups = [
+        ['', S.filter(x => x.key === 'r')], ['שבועות', S.filter(x => x.key[0] === 'w')], ['נושאים', S.filter(x => x.key[0] === 't')]];
+      const kids = groups.filter(g => g[1].length).map(([t, a]) => h('div', {}, t ? h('div', { class: 'glab' }, t) : null, h('div', { class: 'srcs' }, a.map(chip))));
+      if (cur) {
+        const n = cur.words.filter(w => has(w.en)).length;
+        kids.push(h('div', { class: 'srcw' },
+          h('div', { class: 'row2' }, h('b', {}, cur.label + (cur.small ? ` (${cur.small})` : '')), h('span', { class: 'cnt' }, `${n} / ${cur.words.length} במבחן`)),
+          cur.key === 'r' ? h('p', { class: 'cnt' }, 'מילים שנווה טעה בהן במבחני הבחירה וההקלדה באתר, במחשב הזה.') : null,
+          h('div', { class: 'plist' }, cur.words.map(w => {
+            const cb = h('input', { type: 'checkbox', onchange: () => { cb.checked ? addW(w, w.wk ? 'ש' + w.wk : cur.tag) : delW(w.en); changed(); } });
+            cb.checked = has(w.en);
+            return h('label', { class: 'pick' }, cb, h('span', { class: 'en2' }, w.en), h('span', {}, w.he));
+          })),
+          h('div', { class: 'two' },
+            h('button', { class: 'btn alt', onclick: () => { cur.words.forEach(w => addW(w, w.wk ? 'ש' + w.wk : cur.tag)); changed(); } }, 'הוסף את כולן'),
+            h('button', { class: 'btn alt', onclick: () => { cur.words.forEach(w => delW(w.en)); changed(); } }, 'הסר את כולן'))));
+      }
+      const inEn = h('input', { type: 'text', dir: 'ltr', placeholder: 'word', 'aria-label': 'מילה באנגלית' });
+      const inHe = h('input', { type: 'text', dir: 'rtl', placeholder: 'תרגום', 'aria-label': 'תרגום לעברית' });
+      const add = () => { const en = inEn.value.trim(), he = inHe.value.trim(); if (!en) return inEn.focus(); addW({ en, he }, 'חדש'); changed(); };
+      inHe.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+      kids.push(h('details', { class: 'more' }, h('summary', {}, 'מילה שלא נמצאת באתר'),
+        h('div', { class: 'sadd' }, inEn, inHe, h('button', { class: 'btn alt', onclick: add }, 'הוסף מילה'))));
+      srcBox.replaceChildren(...kids);
+    }
+
+    /* Sentences: your bank (this browser) + sentences in weekly test files + ones typed on a weekly teacher screen */
+    const norm = s => ' ' + s.toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    function allSents() {
+      const out = [], seen = new Set(), push = (s, own) => { if (s && s.en && !seen.has(s.en)) { seen.add(s.en); out.push({ en: s.en, he: s.he || '', own }); } };
+      bank.forEach(s => push(s, true));
+      (DATA ? DATA.weeks : []).forEach(wk => { wk.sentences.forEach(s => push(s)); store.get(`nave-${wk.id}-sentences`, []).forEach(s => push(s)); });
+      return out;
+    }
+    function drawSent() {
+      const tw = D.words.map(w => ({ w, k: norm(w.en) }));
+      const list = allSents().map(s => { const n = norm(s.en); return { s, m: tw.filter(x => n.includes(x.k)).map(x => x.w.en) }; })
+        .filter(x => !q || x.s.en.toLowerCase().includes(q) || x.s.he.includes(q))
+        .sort((a, b) => b.m.length - a.m.length);
+      const search = h('input', { type: 'search', class: 'tsel', placeholder: 'חיפוש משפט', value: q, 'aria-label': 'חיפוש משפט',
+        oninput: e => { q = e.target.value.trim().toLowerCase(); drawSent(); const f = sentBox.querySelector('input[type=search]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); } });
+      sentBox.replaceChildren(
+        allSents().length > 6 ? search : '',
+        h('div', { class: 'slist sl2' }, list.length ? list.map(({ s, m }) => sentenceRow(s, hasS(s.en),
+          on => { on ? D.sents.push({ en: s.en, he: s.he }) : D.sents = D.sents.filter(x => x.en !== s.en); changed(); },
+          s.own ? () => { bank = bank.filter(x => x.en !== s.en); store.set(BKEY, bank); D.sents = D.sents.filter(x => x.en !== s.en); changed(); } : null,
+          m.length ? h('span', { class: 'mw', dir: 'ltr' }, m.join(', ')) : null))
+          : h('div', { class: 'cnt' }, q ? 'לא נמצא משפט.' : 'עדיין אין משפטים. הוסיפו משפט למטה.')),
+        sentenceForm(s => { bank = [s, ...bank.filter(x => x.en !== s.en)]; store.set(BKEY, bank); if (!hasS(s.en)) D.sents.push(s); changed(); }),
+        h('p', { class: 'snote' }, 'משפטים חדשים נשמרים בבנק המשפטים בדפדפן הזה, ואפשר להשתמש בהם שוב במבחנים הבאים.'));
+    }
+
+    const autoSub = () => {
+      const tags = [...new Set(D.words.map(w => w.from).filter(Boolean))];
+      const wk = tags.filter(t => /^ש\d/.test(t)).map(t => +t.slice(1)).sort((a, b) => a - b);
+      const tp = tags.filter(t => /^נ\d/.test(t)).map(t => +t.slice(1)).sort((a, b) => a - b);
+      return [wk.length ? (wk.length > 1 ? 'שבועות ' : 'שבוע ') + wk.join(', ') : '', tp.length ? (tp.length > 1 ? 'נושאים ' : 'נושא ') + tp.join(', ') : ''].filter(Boolean).join(' · ');
+    };
+    const bT = h('button', { class: 'btn', onclick: () => { keep(); P.print(false); } }, 'הדפס מבחן');
+    const bK = h('button', { class: 'btn alt', onclick: () => P.print(true) }, 'הדפס מפתח למורה');
+    const inTitle = h('input', { type: 'text', 'aria-label': 'כותרת', oninput: e => { D.title = e.target.value; save(); drawPaper(); } });
+    const inSub = h('input', { type: 'text', 'aria-label': 'שורת משנה', oninput: e => { D.sub = e.target.value; save(); drawPaper(); } });
+    const testList = h('div'), count = h('div', { class: 'cnt', style: 'text-align:center;margin:10px 0' });
+    testBox.append(
+      h('label', { class: 'fl' }, h('span', {}, 'כותרת'), inTitle),
+      h('label', { class: 'fl' }, h('span', {}, 'שורת משנה (ריק = אוטומטי)'), inSub),
+      testList, count, h('div', { class: 'two' }, bT, bK),
+      h('button', { class: 'lnk', onclick: () => { D = { title: D.title, sub: '', words: [], sents: [] }; changed(); } }, 'מבחן חדש (ניקוי)'));
+    function drawTest() {
+      inTitle.value = D.title; inSub.value = D.sub; inSub.placeholder = autoSub() || 'למשל: שבועות 4, 5';
+      const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; changed(); };
+      const row = (arr, x, i, label, he, tag, off = 0) => h('div', { class: 'trow' },
+        h('span', { class: 'tn' }, String(off + i + 1)), h('span', { class: 'en2', dir: 'ltr' }, label), h('span', { class: 'th' }, he), tag ? h('span', { class: 'ttag' }, tag) : null,
+        h('button', { class: 'mv', 'aria-label': 'למעלה', disabled: i === 0, onclick: () => move(arr, i, -1) }, '↑'),
+        h('button', { class: 'del', 'aria-label': 'הסר', onclick: () => { arr.splice(i, 1); changed(); } }, '✕'));
+      testList.replaceChildren(...[
+        D.words.length ? h('div', { class: 'glab' }, 'מילים') : null, ...D.words.map((w, i) => row(D.words, w, i, w.en, w.he, w.from)),
+        D.sents.length ? h('div', { class: 'glab' }, 'משפטים') : null, ...D.sents.map((s, i) => row(D.sents, s, i, s.en, '', '', D.words.length)),
+        !D.words.length && !D.sents.length ? h('div', { class: 'cnt' }, 'המבחן ריק. בחרו מילים ומשפטים למעלה.') : null].filter(Boolean));
+      count.textContent = `${D.words.length} מילים · ${D.sents.length} משפטים`;
+      bT.disabled = bK.disabled = !(D.words.length + D.sents.length);
+    }
+    const drawPaper = () => P.draw({ title: D.title || 'מבחן באנגלית', sub: D.sub || autoSub(), words: D.words, sents: D.sents });
+
+    /* Printed tests are kept so you can see what was tested and load one again */
+    function keep() {
+      const H = store.get(HKEY, []), snap = { date: new Date().toISOString().slice(0, 10), title: D.title, sub: D.sub || autoSub(), words: D.words, sents: D.sents };
+      const same = H[0] && JSON.stringify([H[0].words, H[0].sents]) === JSON.stringify([snap.words, snap.sents]);
+      store.set(HKEY, [snap, ...(same ? H.slice(1) : H)].slice(0, 30)); drawHist();
+    }
+    function drawHist() {
+      const H = store.get(HKEY, []);
+      histBox.replaceChildren(...(H.length ? [h('section', { class: 'chooser' }, h('h2', {}, 'מבחנים שהודפסו'),
+        ...H.map((t, i) => h('div', { class: 'hrow2' },
+          h('div', {}, h('b', {}, t.date.split('-').reverse().join('.')), ' · ', t.sub || t.title,
+            h('div', { class: 'cnt', dir: 'ltr' }, [...t.words.map(w => w.en), ...t.sents.map(s => '"' + s.en + '"')].join(', '))),
+          h('div', { class: 'hbtn' },
+            h('button', { class: 'chip', onclick: () => { D = JSON.parse(JSON.stringify({ title: t.title, sub: t.sub, words: t.words, sents: t.sents })); changed(); scrollTo(0, 0); } }, 'טען'),
+            h('button', { class: 'del', 'aria-label': 'מחק', onclick: () => { const a = store.get(HKEY, []); a.splice(i, 1); store.set(HKEY, a); drawHist(); } }, '✕')))))] : []));
+    }
+    function changed() { save(); drawSrc(); drawSent(); drawTest(); drawPaper(); }
+    changed(); drawHist();
+    siteData().then(d => { DATA = d; src = src || (d.weeks.find(x => x.n === d.currentWeek) || {}).key || ''; changed(); });
   }
   const row = (it, base) => h('a', { class: 'item' + (it.soon ? ' soon' : '') + (it.now ? ' now' : ''), href: base + it.href },
     h('div', {}, it.n ? h('span', { class: 'num' }, it.n) : null, it.title, it.tag ? h('span', { class: 'tag' }, it.tag) : null),
@@ -369,7 +512,8 @@
         older.length ? h('h3', {}, 'מבחנים קודמים', h('a', { href: 'quizzes/index.html' }, 'הכל')) : null,
         ...older.slice(0, 3).map(i => row(i, '')),
         h('h3', {}, 'נושאי לימוד'),
-        ...R.topics.map(i => row(i, ''))));
+        ...R.topics.map(i => row(i, '')),
+        h('a', { class: 'lnk tlink', href: 'teacher.html' }, 'למורה: בניית מבחן')));
     },
     list(section) {
       const R = REG(), items = R[section] || [];
@@ -589,4 +733,5 @@
   window.NaveSounds = { start: sounds };
   window.NaveVowels = { swap, fill };
   window.NaveIndex = NaveIndex;
+  window.NaveTeacher = { start: teacher };
 })();

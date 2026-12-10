@@ -5,6 +5,7 @@ Interactive English lessons and weekly tests.
 ## Folders
 
 - `index.html` - home page
+- `teacher.html` - test builder for the teacher: words from any weeks and topics, retest words, sentences, printed test + answer key
 - `topics/` - teaching lessons (letters, vowels, new sounds)
 - `quizzes/` - weekly school tests, each with a printable paper test
 - `assets/` - shared style (`nave.css`), shared engine (`nave.js`) and the list of all pages (`registry.js`)
