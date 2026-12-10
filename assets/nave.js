@@ -494,8 +494,11 @@
     changed(); drawHist();
     siteData().then(d => { DATA = d; src = src || (d.weeks.find(x => x.n === d.currentWeek) || {}).key || ''; changed(); });
   }
+  /* Status tag from registry.js: status: 'done' (learned, green) or 'learning' (still learning, yellow). No status = no tag. */
+  const STATUS = { done: 'נלמד', learning: 'בלמידה' };
   const row = (it, base) => h('a', { class: 'item' + (it.soon ? ' soon' : '') + (it.now ? ' now' : ''), href: base + it.href },
-    h('div', {}, it.n ? h('span', { class: 'num' }, it.n) : null, it.title, it.tag ? h('span', { class: 'tag' }, it.tag) : null),
+    h('div', {}, it.n ? h('span', { class: 'num' }, it.n) : null, it.title, it.tag ? h('span', { class: 'tag' }, it.tag) : null,
+      !it.tag && STATUS[it.status] ? h('span', { class: 'tag st-' + it.status }, STATUS[it.status]) : null),
     h('small', { style: 'unicode-bidi:plaintext' }, it.sub || ''));
 
   /* Only weeks up to R.currentWeek are shown, newest first. To open the next week, raise currentWeek in registry.js */

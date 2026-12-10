@@ -208,3 +208,5 @@ a.lnk{text-align:center;color:var(--blue);display:flex;align-items:center;justif
 .hbtn .chip{padding:0 14px}
 @media (min-width:1000px){.tb{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:24px;align-items:start}.tbp{position:sticky;top:12px;margin-top:52px}}
 @media print{.tb{display:block;max-width:none;padding:0!important}.tbp{position:static;margin:0}}
+.tag.st-done{background:var(--ok-l);color:var(--ok)}
+.tag.st-learning{background:#fef3c7;color:#92400e}
