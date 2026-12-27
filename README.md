@@ -31,4 +31,4 @@ Interactive English lessons and weekly tests.
 3. Add one line at the top of `tests/list.js`.
 4. Open `tests/index.html`, then copy the link or send it on WhatsApp. At the end of the test Nave taps a button that sends his results on WhatsApp.
 
-Each test can be done once per device; reopening it shows the saved result. The teacher's list asks for a PIN (tiny lock at the bottom of the home page) and has "reset on this device" for testing. A fill or change question can have `he:` (the Hebrew meaning): Nave gets a hint button that costs a quarter point.
+Each test can be done once per device; reopening it shows the saved result. The teacher's list asks for a PIN (tiny lock at the bottom of the home page) and has "reset on this device" for testing. On a device where the PIN was entered, every test opens in teacher mode: skip parts, jump by tapping the part numbers, nothing saved or locked. A fill or change question can have `he:` (the Hebrew meaning): Nave gets a hint button that costs a quarter point.

@@ -49,13 +49,16 @@
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
     const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
     const saved = load();
-    if (saved.done && !cfg.practice) {
+    /* Teacher mode: on a device where the PIN was entered, she can skip and jump between parts. Nothing is saved or locked. */
+    let teacher = false; try { teacher = localStorage.getItem('nave-teacher') === String(PIN_CODE); } catch (e) {}
+    const noLock = cfg.practice || teacher;
+    if (saved.done && !noLock) {
       app.replaceChildren(h('main', { class: 'tw' }, h('div', { class: 'thead' }, h('h1', {}, cfg.title))));
       document.querySelector('.tw').append(doneView(saved.done, false));
       return;
     }
-    const restarts = saved.started && !cfg.practice ? (saved.restarts || 0) + 1 : 0;
-    if (!cfg.practice) save({ started: saved.started || t0, restarts });
+    const restarts = saved.started && !noLock ? (saved.restarts || 0) + 1 : 0;
+    if (!noLock) save({ started: saved.started || t0, restarts });
     /* Each section keeps its own record: total, done, first-try misses (with what he picked first). */
     const recs = cfg.sections.map(sec => ({ total: 0, done: 0, missed: [], hints: [], points: 0, finished: false }));
     let cur = 0;
@@ -65,16 +68,17 @@
     const nextBtn = h('button', { class: 'bigbtn', disabled: true, onclick: () => go(cur + 1) }, 'הבא ←');
     const hint = h('small');
     app.replaceChildren(
-      h('main', { class: 'tw' }, h('div', { class: 'thead' }, h('h1', {}, cfg.title), stepsEl), body),
+      h('main', { class: 'tw' }, h('div', { class: 'thead' }, h('h1', {}, cfg.title), stepsEl),
+        teacher ? h('p', { class: 'tmode' }, '👩‍🏫 מצב מורה: אפשר לדלג ולעבור בין החלקים (לחצי על המספרים). כלום לא נשמר ולא ננעל.') : null, body),
       h('div', { class: 'nextbar' }, h('div', {}, hint, nextBtn)));
 
     function steps() {
-      stepsEl.replaceChildren(...cfg.sections.map((s, i) => h('span', { class: recs[i].finished ? 'ok' : i === cur ? 'on' : '' }, String(i + 1))));
+      stepsEl.replaceChildren(...cfg.sections.map((s, i) => h('span', { class: (recs[i].finished ? 'ok' : i === cur ? 'on' : '') + (teacher ? ' jump' : ''), role: teacher ? 'button' : null, tabindex: teacher ? '0' : null, onclick: teacher ? () => go(i) : null }, String(i + 1))));
     }
     function update() {
       const r = recs[cur]; if (!r) return;
       r.finished = r.done >= r.total;
-      nextBtn.disabled = !r.finished;
+      nextBtn.disabled = !r.finished && !teacher;
       nextBtn.textContent = cur === cfg.sections.length - 1 ? 'סיום ←' : 'הבא ←';
       hint.textContent = r.finished ? 'כל הכבוד!' : `${r.done} מתוך ${r.total}`;
       steps();
@@ -82,6 +86,7 @@
     function go(i) {
       if (i >= cfg.sections.length) return results();
       cur = i; const sec = cfg.sections[i];
+      if (teacher) recs[i] = { total: 0, done: 0, missed: [], hints: [], points: 0, finished: false };
       const box = h('section', { class: 'sec' }, h('h2', {}, `${i + 1}. ${sec.title || ''}`), sec.say ? h('p', { class: 'say' }, sec.say) : null,
         sec.text ? h('div', { class: 'passage' }, sec.text.split('\n').map(l => h('p', {}, l))) : null);
       body.replaceChildren(box);
@@ -238,7 +243,7 @@
       if (restarts) lines.push('', `⚠️ פתח את המבחן מחדש באמצע (${timesTxt(restarts)}), אז התחיל מההתחלה.`);
       const data = { when, ok, tot, nh, text: lines.join('\n'),
         rows: cfg.sections.map((s, i) => [`${i + 1}. ${s.title || ''}`, fmt(recs[i].points) + '/' + recs[i].total]), miss: all };
-      if (!cfg.practice) save({ started: t0, restarts, done: data });
+      if (!noLock) save({ started: t0, restarts, done: data });
       body.replaceChildren(doneView(data, true));
       document.querySelector('.nextbar').hidden = true;
       if (window.confetti && ok / tot >= 0.7) try { confetti({ particleCount: 120, spread: 80, origin: { y: 0.4 } }); } catch (e) {}
@@ -257,7 +262,7 @@
         d.rows.map(r => h('div', { class: 'rrow' }, h('span', {}, r[0]), h('b', {}, r[1]))),
         d.miss.length ? h('ul', { class: 'miss' }, d.miss.map(m => h('li', {}, h('span', { class: 'en' }, m.q, ' → ', m.a), h('small', {}, 'בחרת: ', h('bdi', {}, m.got))))) : null,
         h('a', { class: 'bigbtn wa', href: wa, target: '_blank', rel: 'noopener', style: 'display:flex;align-items:center;justify-content:center' }, fresh ? 'שלח למורה בוואטסאפ 📩' : 'שלח שוב למורה 📩'),
-        cfg.practice ? h('button', { class: 'bigbtn alt', type: 'button', onclick: () => location.reload() }, 'לעשות שוב') : null);
+        noLock ? h('button', { class: 'bigbtn alt', type: 'button', onclick: () => location.reload() }, 'לעשות שוב') : null);
     }
   }
 
