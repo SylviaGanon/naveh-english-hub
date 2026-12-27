@@ -2,15 +2,24 @@
    A test page calls NaveTest.start({ id, title, sections: [...] }).
    Section types (mix any of them, in any order):
      sort    - drag or connect words into boxes. boxes: [...], items: { word: box }, res: { word: short form shown when right } (optional)
-     fill    - fill the blank. items: [{ q: 'She ___ sad.', a: 'is', opts: ['am', 'is', 'are'] }]
+     fill    - fill the blank. items: [{ q: 'She ___ sad.', a: 'is', opts: ['am', 'is', 'are'], he: 'היא עצובה.' }]
+               he = the Hebrew meaning (optional). With it, Nave gets a hint button that shows it, and the item is worth HINT_WORTH instead of 1.
      change  - pick the changed sentence. items: [{ q: 'He is not big.', a: "He isn't big.", opts: ["He isn't big.", "He aren't big."] }]
      meaning - English word, pick the Hebrew. words: [{ en: 'hobby', he: 'תחביב' }], count: how many to ask (optional, default all)
    Every section can have: title (Hebrew), say (the instruction, Hebrew).
-   Score = right on the first try. At the end Nave sends the results on WhatsApp.
-   To send them straight to the teacher, put her number in TEACHER_WA (country code, digits only, e.g. '9725XXXXXXXX'). */
+   Score: 1 point for right on the first try, HINT_WORTH if he used the hint first, 0 after a wrong try. At the end Nave sends the results on WhatsApp.
+   Numbers: country code, digits only, e.g. '9725XXXXXXXX'. TEACHER_WA = where Nave's results go. NAVE_WA = where the teacher's list sends a test.
+   The teacher's list (tests/index.html) asks for a PIN once per device. This keeps Nave out; it is not real security. */
 (function () {
   'use strict';
   const TEACHER_WA = '';
+  const NAVE_WA = '';
+  const HINT_WORTH = 0.75;
+  const PIN_CODE = 7981000;
+  const pinCode = p => [...String(p)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const fmt = n => String(Math.round(n * 100) / 100);
+  const hintsTxt = n => n === 1 ? 'רמז אחד' : n + ' רמזים';
+  const timesTxt = n => n === 1 ? 'פעם אחת' : n + ' פעמים';
 
   const h = (tag, props, ...kids) => {
     const e = document.createElement(tag);
@@ -31,8 +40,21 @@
   function start(cfg) {
     const app = document.getElementById('app');
     const t0 = Date.now();
+    /* One try only: the finished result is saved on this device and shown again instead of the test.
+       If he reloads in the middle, he starts over, and the results message says so. */
+    const KEY = 'nave-test-' + cfg.id;
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+    const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
+    const saved = load();
+    if (saved.done) {
+      app.replaceChildren(h('main', { class: 'tw' }, h('div', { class: 'thead' }, h('h1', {}, cfg.title))));
+      document.querySelector('.tw').append(doneView(saved.done, false));
+      return;
+    }
+    const restarts = saved.started ? (saved.restarts || 0) + 1 : 0;
+    save({ started: saved.started || t0, restarts });
     /* Each section keeps its own record: total, done, first-try misses (with what he picked first). */
-    const recs = cfg.sections.map(sec => ({ total: 0, done: 0, missed: [], finished: false }));
+    const recs = cfg.sections.map(sec => ({ total: 0, done: 0, missed: [], hints: [], points: 0, finished: false }));
     let cur = 0;
 
     const stepsEl = h('div', { class: 'steps', 'aria-label': 'חלקים' });
@@ -72,13 +94,21 @@
         const [a, bl, c] = blankOf(it.q);
         const blank = bl ? h('span', { class: 'bl' }, '\u00a0') : null;
         const long = it.opts.some(o => o.length > 12);
-        const card = h('div', { class: 'q' }, h('div', { class: 'n' }, String(n + 1)), h('div', { class: 'p' }, a, blank, c));
-        let first = true;
+        let first = true, hinted = false;
+        const heLine = it.he ? h('div', { class: 'heh', hidden: true }, it.he) : null;
+        const hintBtn = it.he ? h('button', { type: 'button', class: 'hintb', onclick: () => {
+          if (hinted || card.classList.contains('ok')) return;
+          hinted = true; heLine.hidden = false; hintBtn.disabled = true; hintBtn.textContent = '💡 רמז';
+          if (first) rec.hints.push(it.q);
+        } }, '💡 רמז (עולה ' + (HINT_WORTH === 0.75 ? 'רבע נקודה' : fmt(1 - HINT_WORTH) + ' נקודה') + ')') : null;
+        const card = h('div', { class: 'q' }, h('div', { class: 'qtop' }, h('div', { class: 'n' }, String(n + 1)), hintBtn), h('div', { class: 'p' }, a, blank, c), heLine);
         const opts = h('div', { class: 'opts' + (long ? ' long' : '') }, it.opts.map(o => h('button', { type: 'button', onclick: e => {
           if (card.classList.contains('ok')) return;
           const b = e.currentTarget;
           if (o === it.a) {
             b.classList.add('yes'); card.classList.add('ok'); if (blank) blank.textContent = o;
+            if (first) rec.points += hinted ? HINT_WORTH : 1;
+            if (hintBtn) hintBtn.hidden = !hinted;
             rec.done++; upd();
           } else {
             b.classList.add('no'); shakeEl(b);
@@ -101,7 +131,7 @@
         card.append(h('div', { class: 'opts he' }, it.opts.map(o => h('button', { type: 'button', onclick: e => {
           if (card.classList.contains('ok')) return;
           const b = e.currentTarget;
-          if (o === it.a) { b.classList.add('yes'); card.classList.add('ok'); rec.done++; upd(); }
+          if (o === it.a) { b.classList.add('yes'); card.classList.add('ok'); if (first) rec.points++; rec.done++; upd(); }
           else { b.classList.add('no'); shakeEl(b); if (first) rec.missed.push({ q: it.q, a: it.a, got: o }); }
           first = false;
         } }, o))));
@@ -145,7 +175,7 @@
       }
       function answer(p, v) {
         sel = null;
-        if (ANS[p] === v) { done[p] = v; last = p; rec.done++; render(); last = null; upd(); return; }
+        if (ANS[p] === v) { done[p] = v; last = p; if (!tried.has(p)) rec.points++; rec.done++; render(); last = null; upd(); return; }
         if (!tried.has(p)) { tried.add(p); rec.missed.push({ q: p, a: fin(p) !== p ? `${ANS[p]} (${fin(p)})` : ANS[p], got: v }); }
         render(); shakeEl(el('p', p)); shakeEl(el('v', v));
       }
@@ -190,45 +220,67 @@
     /* ---------- results + WhatsApp ---------- */
     function results() {
       cur = cfg.sections.length; steps();
-      const tot = recs.reduce((s, r) => s + r.total, 0), miss = recs.reduce((s, r) => s + r.missed.length, 0), ok = tot - miss;
+      const tot = recs.reduce((s, r) => s + r.total, 0), ok = recs.reduce((s, r) => s + r.points, 0), nh = recs.reduce((s, r) => s + r.hints.length, 0);
       const mins = Math.max(1, Math.round((Date.now() - t0) / 60000));
       const d = new Date(), when = d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
-      const lines = [`✅ נווה סיים מבחן: ${cfg.title}`, `📅 ${when} · ${mins} דק'`, `ציון: ${ok} מתוך ${tot} נכון בפעם הראשונה`, ''];
-      cfg.sections.forEach((s, i) => lines.push(`${i + 1}. ${s.title || ''}: ${recs[i].total - recs[i].missed.length}/${recs[i].total}`));
+      const lines = [`✅ נווה סיים מבחן: ${cfg.title}`, `📅 ${when} · ${mins} דק'`, `ציון: ${fmt(ok)} מתוך ${tot}` + (nh ? ` (${hintsTxt(nh)})` : ''), ''];
+      cfg.sections.forEach((s, i) => lines.push(`${i + 1}. ${s.title || ''}: ${fmt(recs[i].points)}/${recs[i].total}` + (recs[i].hints.length ? ` · ${hintsTxt(recs[i].hints.length)}` : '')));
       const all = recs.flatMap(r => r.missed);
       if (all.length) { lines.push('', 'טעויות (התשובה הנכונה ← מה שבחר):'); all.forEach(m => lines.push(`• ${m.q} → ${m.a} (בחר: ${m.got})`)); }
       else lines.push('', 'בלי טעויות! 🎉');
-      const text = lines.join('\n');
-      const num = String(cfg.whatsapp || TEACHER_WA).replace(/\D/g, '');
-      const wa = `https://wa.me/${num}?text=${encodeURIComponent(text)}`;
-      body.replaceChildren(h('section', { class: 'sec' },
-        h('h2', {}, 'סיימת! 🎉'),
-        h('div', { class: 'score' }, h('b', {}, `${ok}/${tot}`), h('span', {}, 'נכון בפעם הראשונה')),
-        cfg.sections.map((s, i) => h('div', { class: 'rrow' }, h('span', {}, `${i + 1}. ${s.title || ''}`), h('b', {}, `${recs[i].total - recs[i].missed.length}/${recs[i].total}`))),
-        all.length ? h('ul', { class: 'miss' }, all.map(m => h('li', {}, h('span', { class: 'en' }, m.q, ' → ', m.a), h('small', {}, 'בחרת: ', h('bdi', {}, m.got))))) : null,
-        h('a', { class: 'bigbtn wa', href: wa, target: '_blank', rel: 'noopener', style: 'display:flex;align-items:center;justify-content:center' }, 'שלח למורה בוואטסאפ 📩'),
-        h('button', { class: 'bigbtn alt', type: 'button', onclick: () => location.reload() }, 'לעשות שוב')));
+      const allH = recs.flatMap(r => r.hints);
+      if (allH.length) { lines.push('', 'השתמש ברמז:'); allH.forEach(q => lines.push(`• ${q}`)); }
+      if (restarts) lines.push('', `⚠️ פתח את המבחן מחדש באמצע (${timesTxt(restarts)}), אז התחיל מההתחלה.`);
+      const data = { when, ok, tot, nh, text: lines.join('\n'),
+        rows: cfg.sections.map((s, i) => [`${i + 1}. ${s.title || ''}`, fmt(recs[i].points) + '/' + recs[i].total]), miss: all };
+      save({ started: t0, restarts, done: data });
+      body.replaceChildren(doneView(data, true));
       document.querySelector('.nextbar').hidden = true;
       if (window.confetti && ok / tot >= 0.7) try { confetti({ particleCount: 120, spread: 80, origin: { y: 0.4 } }); } catch (e) {}
       scrollTo({ top: 0 });
     }
 
     go(0);
+
+    function doneView(d, fresh) {
+      const num = String(cfg.whatsapp || TEACHER_WA).replace(/\D/g, '');
+      const wa = `https://wa.me/${num}?text=${encodeURIComponent(d.text)}`;
+      return h('section', { class: 'sec' },
+        h('h2', {}, fresh ? 'סיימת! 🎉' : 'המבחן הזה כבר נעשה ✔'),
+        fresh ? null : h('p', { class: 'say' }, d.when),
+        h('div', { class: 'score' }, h('b', {}, `${fmt(d.ok)}/${d.tot}`), h('span', {}, d.nh ? `נקודות · ${hintsTxt(d.nh)}` : 'נקודות')),
+        d.rows.map(r => h('div', { class: 'rrow' }, h('span', {}, r[0]), h('b', {}, r[1]))),
+        d.miss.length ? h('ul', { class: 'miss' }, d.miss.map(m => h('li', {}, h('span', { class: 'en' }, m.q, ' → ', m.a), h('small', {}, 'בחרת: ', h('bdi', {}, m.got))))) : null,
+        h('a', { class: 'bigbtn wa', href: wa, target: '_blank', rel: 'noopener', style: 'display:flex;align-items:center;justify-content:center' }, fresh ? 'שלח למורה בוואטסאפ 📩' : 'שלח שוב למורה 📩'));
+    }
   }
 
   /* Teacher's list of tests (tests/index.html), from tests/list.js. */
   function list() {
     const app = document.getElementById('app'), base = location.href.replace(/[^/]*([?#].*)?$/, '');
-    const send = t => `https://wa.me/?text=${encodeURIComponent(`נווה, הנה מבחן לעשות: ${t.title}\n${base}${t.file}`)}`;
+    let ok = false; try { ok = localStorage.getItem('nave-teacher') === String(PIN_CODE); } catch (e) {}
+    if (!ok) {
+      const inp = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'off', class: 'pin', 'aria-label': 'קוד', maxlength: 8 });
+      const msg = h('p', { class: 'pinmsg' });
+      const check = () => {
+        if (pinCode(inp.value) === PIN_CODE) { try { localStorage.setItem('nave-teacher', String(PIN_CODE)); } catch (e) {} list(); }
+        else { msg.textContent = 'קוד לא נכון'; inp.value = ''; shakeEl(inp); }
+      };
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+      app.replaceChildren(h('main', { class: 'wrap plain pinbox' }, h('h1', {}, '🔒'), h('p', {}, 'הכניסי קוד'), inp, h('button', { class: 'bigbtn', type: 'button', onclick: check }, 'כניסה'), msg));
+      inp.focus(); return;
+    }
+    const send = t => `https://wa.me/${NAVE_WA}?text=${encodeURIComponent(`נווה, הנה מבחן לעשות 🙂\n${t.title}\n${base}${t.file}`)}`;
     app.replaceChildren(h('main', { class: 'wrap plain tlist' },
       h('h1', {}, 'מבחנים'),
-      h('p', { style: 'color:var(--mute);margin-bottom:14px' }, 'הדף הזה לא מופיע בתפריט של נווה. שולחים לו קישור למבחן אחד.'),
-      (window.NAVE_TESTS || []).map(t => h('div', { class: 'item' },
-        h('div', {}, h('div', {}, t.title), h('small', {}, [t.covers, t.date].filter(Boolean).join(' · '))),
+      h('p', { style: 'color:var(--mute);margin-bottom:14px' }, 'הדף הזה לא מופיע בתפריט של נווה. שולחים לו קישור למבחן אחד. כל מבחן אפשר לעשות פעם אחת. אם בדקת מבחן כאן, לחצי "איפוס במכשיר הזה" כדי לפתוח אותו שוב.'),
+      (window.NAVE_TESTS || []).map(t => { const key = 'nave-test-' + t.file.replace(/\.html$/, ''); let st = {}; try { st = JSON.parse(localStorage.getItem(key)) || {}; } catch (e) {} return h('div', { class: 'item' },
+        h('div', {}, h('div', {}, t.title), h('small', {}, [t.covers, t.date, st.done ? 'נעשה במכשיר הזה' : null].filter(Boolean).join(' · '))),
         h('div', { class: 'acts' },
           h('a', { href: t.file }, 'פתיחה'),
           h('button', { type: 'button', onclick: e => { const b = e.currentTarget; navigator.clipboard.writeText(base + t.file).then(() => { b.textContent = 'הועתק ✓'; }, () => { prompt('הקישור:', base + t.file); }); } }, 'העתקת קישור'),
-          h('a', { class: 'wa', href: send(t), target: '_blank', rel: 'noopener' }, 'שליחה בוואטסאפ'))))));
+          h('a', { class: 'wa', href: send(t), target: '_blank', rel: 'noopener' }, 'שליחה לנווה בוואטסאפ'),
+          st.started ? h('button', { type: 'button', onclick: () => { try { localStorage.removeItem(key); } catch (e) {} list(); } }, 'איפוס במכשיר הזה') : null)); })));
   }
 
   window.NaveTest = { start, list };

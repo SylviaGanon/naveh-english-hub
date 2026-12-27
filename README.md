@@ -30,3 +30,5 @@ Interactive English lessons and weekly tests.
 2. Change the title and the sections (drag / connect, fill the blank, change the sentence, word meaning). A test can mix topics and weeks.
 3. Add one line at the top of `tests/list.js`.
 4. Open `tests/index.html`, then copy the link or send it on WhatsApp. At the end of the test Nave taps a button that sends his results on WhatsApp.
+
+Each test can be done once per device; reopening it shows the saved result. The teacher's list asks for a PIN (tiny lock at the bottom of the home page) and has "reset on this device" for testing. A fill or change question can have `he:` (the Hebrew meaning): Nave gets a hint button that costs a quarter point.

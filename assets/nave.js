@@ -531,7 +531,8 @@
         ...older.slice(0, 3).map(i => row(i, '')),
         h('h3', {}, 'נושאי לימוד'),
         ...R.topics.map(i => row(i, '')),
-        h('a', { class: 'lnk tlink', href: 'teacher.html' }, 'למורה: בניית מבחן')));
+        h('a', { class: 'lnk tlink', href: 'teacher.html' }, 'למורה: בניית מבחן'),
+        h('a', { class: 'tlock', href: 'tests/index.html', 'aria-label': 'למורה' }, '🔒')));
     },
     list(section) {
       const R = REG(), items = R[section] || [];
