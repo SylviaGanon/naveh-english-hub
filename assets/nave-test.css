@@ -1,0 +1,77 @@
+/* Nave English Hub - test pages (tests/). Uses the colours from nave.css. */
+.tw{max-width:760px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right)) calc(120px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.thead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px}
+.thead h1{margin:0;font-size:1.5rem}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps span{min-width:34px;height:34px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--line);background:#fff;font-weight:700;color:var(--mute)}
+.steps span.on{border-color:var(--blue);color:var(--blue)}
+.steps span.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.sec{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.sec h2{font-size:1.25rem;margin:0 0 4px}
+.sec .say{color:var(--mute);margin:0 0 12px;font-size:1rem}
+.nextbar{position:fixed;inset:auto 0 0 0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));z-index:20}
+.nextbar div{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.nextbar small{color:var(--mute)}
+.bigbtn{min-height:54px;border:0;border-radius:16px;background:var(--blue);color:#fff;font-size:1.15rem;font-weight:700;padding:0 26px}
+.bigbtn:disabled{background:var(--line);color:var(--mute);cursor:default}
+.bigbtn.wa{background:#1f9d55;width:100%;margin-top:10px}
+.bigbtn.alt{background:#fff;color:var(--blue);border:2px solid var(--blue);width:100%;margin-top:10px}
+
+/* Choice questions: fill the blank, change the sentence, word meaning */
+.q{border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;background:#fff}
+.q.ok{background:var(--ok-l);border-color:var(--ok)}
+.q .n{color:var(--mute);font-size:.85rem;margin-bottom:4px}
+.q .p{font:600 clamp(1.35rem,4.6vw,1.8rem)/1.35 'Fredoka','Rubik',sans-serif;direction:ltr;text-align:left;overflow-wrap:anywhere}
+.q .p.he{direction:rtl;text-align:right;font-family:'Rubik',sans-serif}
+.q .bl{display:inline-block;min-width:2.6em;border-bottom:3px solid var(--mute);text-align:center;color:var(--blue)}
+.q.ok .bl{border-color:var(--ok);color:var(--ok)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;direction:ltr}
+.opts.he{direction:rtl}
+.opts button{flex:1 1 auto;min-width:72px;min-height:50px;border-radius:14px;border:2px solid var(--line);background:#fff;font:600 1.2rem 'Fredoka','Rubik',sans-serif;color:var(--ink);padding:4px 12px}
+.opts.he button{font-family:'Rubik',sans-serif;font-weight:500}
+.opts.long button{flex-basis:100%;text-align:left}
+.opts button.no{border-color:var(--bad);background:var(--bad-l);color:var(--bad)}
+.opts button.yes{border-color:var(--ok);background:var(--ok);color:#fff}
+.q.ok .opts button:not(.yes){opacity:.45}
+
+/* Sorting board (drag or connect), same game as the teacher's boards */
+.stools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stools button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:#fff;font-weight:600}
+.stools button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sb{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(18px,6vw,56px);direction:ltr;user-select:none;-webkit-user-select:none;background:#ffd84a;border-radius:18px;padding:14px}
+.sb.line{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(70px,22vw,220px)}
+.sb .L,.sb .R{display:flex;flex-direction:column;gap:10px}
+.sb .R{justify-content:space-around}
+.sb .slot{height:58px;border-radius:14px;border:2px dashed #e3b91f}
+.sb.line .slot{border-color:transparent}
+.sb .w{width:100%;height:100%;border:0;border-radius:14px;background:#fff;font:600 clamp(1rem,4vw,1.45rem)/1.1 'Fredoka','Rubik',sans-serif;color:#231a3a;touch-action:none;box-shadow:0 4px 0 #0003;padding:2px 6px}
+.sb .w.sel{outline:4px solid #231a3a}
+.sb .w.drag{position:relative;z-index:5;pointer-events:none;box-shadow:0 12px 18px #0004}
+.sb .w.done{background:var(--c);color:#fff;cursor:default}
+.sb .b{border:0;border-radius:18px;background:var(--c);color:#fff;padding:10px;flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:0 4px 0 #0003;font:600 clamp(1.3rem,5vw,1.9rem) 'Fredoka','Rubik',sans-serif;min-height:80px}
+.sb.line .b{flex:0 0 auto;min-height:72px;justify-content:center;touch-action:none}
+.sb .b.over{outline:4px solid #231a3a;outline-offset:2px}
+.sb .tray{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.sb .tray span{background:#fff;color:var(--c);border-radius:10px;padding:3px 10px;font-size:clamp(.95rem,3.6vw,1.2rem)}
+.sb .tray span.new{animation:pop .5s}
+.sb svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+.sb svg path{fill:none;stroke-width:6;stroke-linecap:round}
+@keyframes pop{0%{scale:.6;opacity:0}60%{scale:1.15;opacity:1}100%{scale:1}}
+.shake{animation:shake .4s}
+@keyframes shake{25%{translate:-8px}50%{translate:8px}75%{translate:-5px}}
+
+/* Results */
+.score{text-align:center;padding:8px 0 4px}
+.score b{display:block;font-size:3rem;line-height:1.1;color:var(--blue)}
+.rrow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.miss{margin-top:10px}
+.miss li{list-style:none;padding:8px 0;border-top:1px dashed var(--line)}
+.miss .en{display:block;font-weight:600;font-size:1.1rem;text-align:left}
+.miss small{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){.shake,.sb .tray span.new{animation:none}}
+
+/* Teacher's list of tests */
+.tlist .item{flex-wrap:wrap}
+.tlist .acts{display:flex;gap:8px;flex-wrap:wrap}
+.tlist .acts a,.tlist .acts button{min-height:40px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 12px;display:inline-flex;align-items:center;font-size:.9rem;color:var(--blue);font-weight:500}
+.tlist .acts .wa{color:#1f7a45}

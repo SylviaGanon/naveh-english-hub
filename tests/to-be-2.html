@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>קיצורים: I'm, isn't, aren't - נווה</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/nave.css">
+<link rel="stylesheet" href="../assets/nave-test.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="../assets/nave-test.js"></script>
+<script>
+/* Topic 17, part 2: short forms (I'm, he's, we're; isn't, aren't, I'm not; short answers). Made 27.12.2026. */
+NaveTest.start({
+  "id": "to-be-2",
+  "title": "קיצורים: I'm, isn't, aren't",
+  "sections": [
+    {
+      "type": "sort",
+      "title": "קיצור חיובי",
+      "say": "גרור לקופסה הנכונה. תראה איך המילים מתקצרות.",
+      "boxes": [
+        "'m",
+        "'s",
+        "'re"
+      ],
+      "items": {
+        "I am": "'m",
+        "he is": "'s",
+        "she is": "'s",
+        "it is": "'s",
+        "you are": "'re",
+        "we are": "'re",
+        "they are": "'re"
+      },
+      "res": {
+        "I am": "I'm",
+        "he is": "he's",
+        "she is": "she's",
+        "it is": "it's",
+        "you are": "you're",
+        "we are": "we're",
+        "they are": "they're"
+      }
+    },
+    {
+      "type": "sort",
+      "title": "קיצור שלילי",
+      "say": "גרור לקופסה הנכונה.",
+      "boxes": [
+        "isn't",
+        "aren't",
+        "I'm not"
+      ],
+      "items": {
+        "he is not": "isn't",
+        "she is not": "isn't",
+        "it is not": "isn't",
+        "they are not": "aren't",
+        "we are not": "aren't",
+        "you are not": "aren't",
+        "I am not": "I'm not"
+      },
+      "res": {
+        "he is not": "he isn't",
+        "she is not": "she isn't",
+        "it is not": "it isn't",
+        "they are not": "they aren't",
+        "we are not": "we aren't",
+        "you are not": "you aren't",
+        "I am not": "I'm not"
+      }
+    },
+    {
+      "type": "change",
+      "title": "קצר את המשפט",
+      "say": "בחר את המשפט המקוצר הנכון.",
+      "items": [
+        {
+          "q": "She is sad.",
+          "a": "She's sad.",
+          "opts": [
+            "She's sad.",
+            "She're sad.",
+            "She'm sad."
+          ]
+        },
+        {
+          "q": "We are wet.",
+          "a": "We're wet.",
+          "opts": [
+            "We're wet.",
+            "We's wet.",
+            "We'm wet."
+          ]
+        },
+        {
+          "q": "I am big.",
+          "a": "I'm big.",
+          "opts": [
+            "I'm big.",
+            "I's big.",
+            "I're big."
+          ]
+        },
+        {
+          "q": "He is not big.",
+          "a": "He isn't big.",
+          "opts": [
+            "He isn't big.",
+            "He aren't big.",
+            "He amn't big."
+          ]
+        },
+        {
+          "q": "They are not wet.",
+          "a": "They aren't wet.",
+          "opts": [
+            "They aren't wet.",
+            "They isn't wet.",
+            "They amn't wet."
+          ]
+        },
+        {
+          "q": "I am not sad.",
+          "a": "I'm not sad.",
+          "opts": [
+            "I'm not sad.",
+            "I amn't sad.",
+            "I isn't sad."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fill",
+      "title": "תשובות קצרות",
+      "say": "בחר את התשובה הנכונה.",
+      "items": [
+        {
+          "q": "Is he big? No, he ___.",
+          "a": "isn't",
+          "opts": [
+            "isn't",
+            "aren't",
+            "not"
+          ]
+        },
+        {
+          "q": "Are they wet? No, they ___.",
+          "a": "aren't",
+          "opts": [
+            "aren't",
+            "isn't",
+            "not"
+          ]
+        },
+        {
+          "q": "Are you sad? No, ___.",
+          "a": "I'm not",
+          "opts": [
+            "I'm not",
+            "I isn't",
+            "I aren't"
+          ]
+        },
+        {
+          "q": "Is it hot? Yes, it ___.",
+          "a": "is",
+          "opts": [
+            "is",
+            "isn't",
+            "are"
+          ]
+        },
+        {
+          "q": "Is she sad? No, she ___.",
+          "a": "isn't",
+          "opts": [
+            "isn't",
+            "aren't",
+            "am not"
+          ]
+        }
+      ]
+    }
+  ]
+});
+</script>
+</body>
+</html>

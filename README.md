@@ -8,6 +8,7 @@ Interactive English lessons and weekly tests.
 - `teacher.html` - test builder for the teacher: words from any weeks and topics, retest words, sentences, printed test + answer key
 - `topics/` - teaching lessons (letters, vowels, new sounds)
 - `quizzes/` - weekly school tests, each with a printable paper test
+- `tests/` - hidden tests the teacher sends as a link (not on Nave's menu). `tests/index.html` lists them all for the teacher
 - `assets/` - shared style (`nave.css`), shared engine (`nave.js`) and the list of all pages (`registry.js`)
 - `templates/` - copy these to start a new page
 
@@ -22,3 +23,10 @@ Interactive English lessons and weekly tests.
 1. Copy `templates/new-topic.html` into `topics/` and rename it.
 2. Change the title and the word list.
 3. Add one line in the `topics` list in `assets/registry.js`.
+
+## Add a new test (hidden, sent to Nave as a link)
+
+1. Copy `templates/new-test.html` into `tests/` and rename it, for example `week2-words.html`.
+2. Change the title and the sections (drag / connect, fill the blank, change the sentence, word meaning). A test can mix topics and weeks.
+3. Add one line at the top of `tests/list.js`.
+4. Open `tests/index.html`, then copy the link or send it on WhatsApp. At the end of the test Nave taps a button that sends his results on WhatsApp.

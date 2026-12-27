@@ -1,0 +1,6 @@
+/* All tests, newest first. Add one line here for every new test page in tests/. */
+window.NAVE_TESTS = [
+  { file: 'meet-emma.html', title: 'מילים: Meet Emma', covers: 'שבוע 1', date: '27.12.2026' },
+  { file: 'to-be-2.html', title: "קיצורים: I'm, isn't, aren't", covers: 'נושא 17 (חלק 2)', date: '27.12.2026' },
+  { file: 'to-be-1.html', title: 'פועל להיות: am, is, are', covers: 'נושא 17 (חלק 1)', date: '27.12.2026' }
+];
