@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>מבחן לדוגמה: Unit 1 - נווה</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/nave.css">
+<link rel="stylesheet" href="../assets/nave-test.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="../assets/nave-test.js"></script>
+<script>
+/* Practice test for the school's Unit 1 test (31.12.2026): same kinds of questions, different words. Made 27.12.2026. Not locked: he can do it again. */
+NaveTest.start({
+  "id": "unit1-practice",
+  "practice": true,
+  "title": "מבחן לדוגמה: Unit 1",
+  "sections": [
+    {
+      "type": "fill",
+      "title": "מה בתמונה?",
+      "say": "בחר את המילה שמתאימה לתמונה. במבחן תכתוב אותה.",
+      "items": [
+        {
+          "pic": "🐶",
+          "q": "",
+          "a": "dog",
+          "opts": [
+            "dog",
+            "cat",
+            "pig"
+          ]
+        },
+        {
+          "pic": "☀️",
+          "q": "",
+          "a": "sun",
+          "opts": [
+            "sun",
+            "bed",
+            "hat"
+          ]
+        },
+        {
+          "pic": "🎩",
+          "q": "",
+          "a": "hat",
+          "opts": [
+            "hat",
+            "bag",
+            "cup"
+          ]
+        },
+        {
+          "pic": "🛏️",
+          "q": "",
+          "a": "bed",
+          "opts": [
+            "bed",
+            "bus",
+            "log"
+          ]
+        },
+        {
+          "pic": "🐷",
+          "q": "",
+          "a": "pig",
+          "opts": [
+            "pig",
+            "dog",
+            "fox"
+          ]
+        },
+        {
+          "pic": "🐱",
+          "q": "",
+          "a": "cat",
+          "opts": [
+            "cat",
+            "rat",
+            "hen"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "meaning",
+      "title": "מה זה בעברית?",
+      "say": "בחר את התרגום. במבחן תכתוב אותו.",
+      "words": [
+        {
+          "en": "bag",
+          "he": "תיק"
+        },
+        {
+          "en": "red",
+          "he": "אדום"
+        },
+        {
+          "en": "fun",
+          "he": "כיף"
+        },
+        {
+          "en": "sad",
+          "he": "עצוב"
+        },
+        {
+          "en": "hot",
+          "he": "חם"
+        },
+        {
+          "en": "big",
+          "he": "גדול"
+        }
+      ]
+    },
+    {
+      "type": "fill",
+      "title": "השלם את המשפט",
+      "say": "בחר את המילה החסרה. צריך עזרה? לחץ על רמז.",
+      "items": [
+        {
+          "q": "The pig ___ run.",
+          "a": "can",
+          "opts": [
+            "can",
+            "not",
+            "big"
+          ],
+          "he": "החזיר יכול לרוץ."
+        },
+        {
+          "q": "The dog is ___ wet.",
+          "a": "not",
+          "opts": [
+            "not",
+            "can",
+            "hot"
+          ],
+          "he": "הכלב לא רטוב."
+        },
+        {
+          "q": "The sun is ___.",
+          "a": "hot",
+          "opts": [
+            "hot",
+            "sad",
+            "can"
+          ],
+          "he": "השמש חמה."
+        },
+        {
+          "q": "It is a ___ bus.",
+          "a": "big",
+          "opts": [
+            "big",
+            "not",
+            "sad"
+          ],
+          "he": "זה אוטובוס גדול."
+        },
+        {
+          "q": "She is ___. She is not happy.",
+          "a": "sad",
+          "opts": [
+            "sad",
+            "big",
+            "can"
+          ],
+          "he": "היא עצובה. היא לא שמחה."
+        }
+      ]
+    },
+    {
+      "type": "fill",
+      "title": "כינויי גוף",
+      "say": "בחר את המילה הנכונה: he, she, it, you, we, they.",
+      "items": [
+        {
+          "q": "Dad (אבא) = ___",
+          "a": "he",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        },
+        {
+          "q": "a hat = ___",
+          "a": "it",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        },
+        {
+          "q": "Noga and I (נוגה ואני) = ___",
+          "a": "we",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        },
+        {
+          "q": "dogs = ___",
+          "a": "they",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        },
+        {
+          "q": "Mom (אמא) = ___",
+          "a": "she",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        },
+        {
+          "q": "you and Ben (אתה ובן) = ___",
+          "a": "you",
+          "opts": [
+            "he",
+            "she",
+            "it",
+            "you",
+            "we",
+            "they"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fill",
+      "title": "am, is, are",
+      "say": "בחר am, is או are.",
+      "items": [
+        {
+          "q": "The cat ___ fat.",
+          "a": "is",
+          "opts": [
+            "am",
+            "is",
+            "are"
+          ]
+        },
+        {
+          "q": "I ___ ten.",
+          "a": "am",
+          "opts": [
+            "am",
+            "is",
+            "are"
+          ]
+        },
+        {
+          "q": "The cats ___ on the bed.",
+          "a": "are",
+          "opts": [
+            "am",
+            "is",
+            "are"
+          ]
+        },
+        {
+          "q": "It ___ red.",
+          "a": "is",
+          "opts": [
+            "am",
+            "is",
+            "are"
+          ]
+        },
+        {
+          "q": "You ___ fun.",
+          "a": "are",
+          "opts": [
+            "am",
+            "is",
+            "are"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "change",
+      "title": "הפוך לשלילה",
+      "say": "בחר את המשפט עם not במקום הנכון. במבחן תכתוב אותו.",
+      "items": [
+        {
+          "q": "I am sad.",
+          "a": "I am not sad.",
+          "opts": [
+            "I am not sad.",
+            "I not am sad.",
+            "I is not sad."
+          ]
+        },
+        {
+          "q": "The pot is hot.",
+          "a": "The pot is not hot.",
+          "opts": [
+            "The pot is not hot.",
+            "The pot not is hot.",
+            "The pot are not hot."
+          ]
+        },
+        {
+          "q": "We are wet.",
+          "a": "We are not wet.",
+          "opts": [
+            "We are not wet.",
+            "We not are wet.",
+            "We is not wet."
+          ]
+        }
+      ]
+    },
+    {
+      "type": "fill",
+      "title": "קריאה",
+      "say": "קרא את הסיפור וענה על השאלות.",
+      "text": "Hi! I am Dan. I am six.\nThis is my dog. The dog is big.\nI can run. The dog can run.\nThe dog is on the bed. It is wet!\nIt is not happy.",
+      "items": [
+        {
+          "q": "How old is Dan? (בן כמה דן)",
+          "a": "six",
+          "opts": [
+            "six",
+            "ten",
+            "five"
+          ]
+        },
+        {
+          "q": "Where is the dog? (איפה הכלב)",
+          "a": "on the bed",
+          "opts": [
+            "on the bed",
+            "on the bus",
+            "in the bag"
+          ]
+        },
+        {
+          "q": "The dog is big.",
+          "a": "True (נכון)",
+          "opts": [
+            "True (נכון)",
+            "False (לא נכון)"
+          ]
+        ,
+          "fixed": true
+        },
+        {
+          "q": "The dog is happy.",
+          "a": "False (לא נכון)",
+          "opts": [
+            "True (נכון)",
+            "False (לא נכון)"
+          ]
+        ,
+          "fixed": true
+        },
+        {
+          "q": "Dan can run.",
+          "a": "True (נכון)",
+          "opts": [
+            "True (נכון)",
+            "False (לא נכון)"
+          ]
+        ,
+          "fixed": true
+        }
+      ]
+    }
+  ]
+});
+</script>
+</body>
+</html>

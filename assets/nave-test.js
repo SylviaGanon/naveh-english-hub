@@ -6,7 +6,10 @@
                he = the Hebrew meaning (optional). With it, Nave gets a hint button that shows it, and the item is worth HINT_WORTH instead of 1.
      change  - pick the changed sentence. items: [{ q: 'He is not big.', a: "He isn't big.", opts: ["He isn't big.", "He aren't big."] }]
      meaning - English word, pick the Hebrew. words: [{ en: 'hobby', he: 'תחביב' }], count: how many to ask (optional, default all)
-   Every section can have: title (Hebrew), say (the instruction, Hebrew).
+   Every section can have: title (Hebrew), say (the instruction, Hebrew), text (a reading passage shown above the questions, English).
+   fill / change items can have pic: an emoji or an image path shown big above the question (picture -> word).
+   fixed: true on an item keeps its options in order (e.g. True / False).
+   practice: true on the test = a practice test: not locked after one try, and it has a "do it again" button.
    Score: 1 point for right on the first try, HINT_WORTH if he used the hint first, 0 after a wrong try. At the end Nave sends the results on WhatsApp.
    Numbers: country code, digits only, e.g. '9725XXXXXXXX'. TEACHER_WA = where Nave's results go. NAVE_WA = where the teacher's list sends a test.
    The teacher's list (tests/index.html) asks for a PIN once per device. This keeps Nave out; it is not real security. */
@@ -46,13 +49,13 @@
     const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
     const save = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} };
     const saved = load();
-    if (saved.done) {
+    if (saved.done && !cfg.practice) {
       app.replaceChildren(h('main', { class: 'tw' }, h('div', { class: 'thead' }, h('h1', {}, cfg.title))));
       document.querySelector('.tw').append(doneView(saved.done, false));
       return;
     }
-    const restarts = saved.started ? (saved.restarts || 0) + 1 : 0;
-    save({ started: saved.started || t0, restarts });
+    const restarts = saved.started && !cfg.practice ? (saved.restarts || 0) + 1 : 0;
+    if (!cfg.practice) save({ started: saved.started || t0, restarts });
     /* Each section keeps its own record: total, done, first-try misses (with what he picked first). */
     const recs = cfg.sections.map(sec => ({ total: 0, done: 0, missed: [], hints: [], points: 0, finished: false }));
     let cur = 0;
@@ -79,7 +82,8 @@
     function go(i) {
       if (i >= cfg.sections.length) return results();
       cur = i; const sec = cfg.sections[i];
-      const box = h('section', { class: 'sec' }, h('h2', {}, `${i + 1}. ${sec.title || ''}`), sec.say ? h('p', { class: 'say' }, sec.say) : null);
+      const box = h('section', { class: 'sec' }, h('h2', {}, `${i + 1}. ${sec.title || ''}`), sec.say ? h('p', { class: 'say' }, sec.say) : null,
+        sec.text ? h('div', { class: 'passage' }, sec.text.split('\n').map(l => h('p', {}, l))) : null);
       body.replaceChildren(box);
       const make = { sort: sortSec, fill: choiceSec, change: choiceSec, meaning: meaningSec }[sec.type];
       make(sec, recs[i], box, update);
@@ -88,7 +92,7 @@
 
     /* ---------- fill the blank / change the sentence ---------- */
     function choiceSec(sec, rec, box, upd) {
-      const items = sec.items.map(it => Object.assign({}, it, { opts: shuffle(it.opts) }));
+      const items = sec.items.map(it => Object.assign({}, it, { opts: it.fixed ? it.opts : shuffle(it.opts) }));
       rec.total = items.length;
       items.forEach((it, n) => {
         const [a, bl, c] = blankOf(it.q);
@@ -99,9 +103,10 @@
         const hintBtn = it.he ? h('button', { type: 'button', class: 'hintb', onclick: () => {
           if (hinted || card.classList.contains('ok')) return;
           hinted = true; heLine.hidden = false; hintBtn.disabled = true; hintBtn.textContent = '💡 רמז';
-          if (first) rec.hints.push(it.q);
+          if (first) rec.hints.push(it.q || it.a);
         } }, '💡 רמז (עולה ' + (HINT_WORTH === 0.75 ? 'רבע נקודה' : fmt(1 - HINT_WORTH) + ' נקודה') + ')') : null;
-        const card = h('div', { class: 'q' }, h('div', { class: 'qtop' }, h('div', { class: 'n' }, String(n + 1)), hintBtn), h('div', { class: 'p' }, a, blank, c), heLine);
+        const pic = it.pic ? (/\.(png|jpe?g|svg|gif|webp)$/i.test(it.pic) ? h('img', { class: 'qpic', src: it.pic, alt: '' }) : h('div', { class: 'qemo', 'aria-hidden': 'true' }, it.pic)) : null;
+        const card = h('div', { class: 'q' }, h('div', { class: 'qtop' }, h('div', { class: 'n' }, String(n + 1)), hintBtn), pic, it.q ? h('div', { class: 'p' }, a, blank, c) : null, heLine);
         const opts = h('div', { class: 'opts' + (long ? ' long' : '') }, it.opts.map(o => h('button', { type: 'button', onclick: e => {
           if (card.classList.contains('ok')) return;
           const b = e.currentTarget;
@@ -112,7 +117,7 @@
             rec.done++; upd();
           } else {
             b.classList.add('no'); shakeEl(b);
-            if (first) rec.missed.push({ q: it.q, a: it.a, got: o });
+            if (first) rec.missed.push({ q: it.q || it.pic || '', a: it.a, got: o });
           }
           first = false;
         } }, o)));
@@ -233,7 +238,7 @@
       if (restarts) lines.push('', `⚠️ פתח את המבחן מחדש באמצע (${timesTxt(restarts)}), אז התחיל מההתחלה.`);
       const data = { when, ok, tot, nh, text: lines.join('\n'),
         rows: cfg.sections.map((s, i) => [`${i + 1}. ${s.title || ''}`, fmt(recs[i].points) + '/' + recs[i].total]), miss: all };
-      save({ started: t0, restarts, done: data });
+      if (!cfg.practice) save({ started: t0, restarts, done: data });
       body.replaceChildren(doneView(data, true));
       document.querySelector('.nextbar').hidden = true;
       if (window.confetti && ok / tot >= 0.7) try { confetti({ particleCount: 120, spread: 80, origin: { y: 0.4 } }); } catch (e) {}
@@ -251,7 +256,8 @@
         h('div', { class: 'score' }, h('b', {}, `${fmt(d.ok)}/${d.tot}`), h('span', {}, d.nh ? `נקודות · ${hintsTxt(d.nh)}` : 'נקודות')),
         d.rows.map(r => h('div', { class: 'rrow' }, h('span', {}, r[0]), h('b', {}, r[1]))),
         d.miss.length ? h('ul', { class: 'miss' }, d.miss.map(m => h('li', {}, h('span', { class: 'en' }, m.q, ' → ', m.a), h('small', {}, 'בחרת: ', h('bdi', {}, m.got))))) : null,
-        h('a', { class: 'bigbtn wa', href: wa, target: '_blank', rel: 'noopener', style: 'display:flex;align-items:center;justify-content:center' }, fresh ? 'שלח למורה בוואטסאפ 📩' : 'שלח שוב למורה 📩'));
+        h('a', { class: 'bigbtn wa', href: wa, target: '_blank', rel: 'noopener', style: 'display:flex;align-items:center;justify-content:center' }, fresh ? 'שלח למורה בוואטסאפ 📩' : 'שלח שוב למורה 📩'),
+        cfg.practice ? h('button', { class: 'bigbtn alt', type: 'button', onclick: () => location.reload() }, 'לעשות שוב') : null);
     }
   }
 
