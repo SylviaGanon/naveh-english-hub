@@ -4,14 +4,14 @@
    STATUS: add status: 'done' (learned, green tag) or status: 'learning' (yellow tag) to a line. No status = no tag.
    ADD A NEW PAGE: copy a template, then add one line below. Quizzes need a week number. Topics have n = their place in the order. */
 window.NAVE_REGISTRY = {
-  currentWeek: 5,
+  currentWeek: 6,
   quizzes: [
-    { week: 1, title: 'שבוע 1', sub: 'Meet Emma', href: 'quizzes/meet-emma.html' },
+    { week: 1, title: 'שבוע 1', sub: 'Meet Emma', href: 'quizzes/meet-emma.html', status: 'done' },
     { week: 2, title: 'שבוע 2', sub: 'CVC', href: 'quizzes/week2-cvc.html', status: 'done' },
     { week: 3, title: 'שבוע 3', sub: 'CVC', href: 'quizzes/week3-cvc.html', status: 'done' },
     { week: 4, title: 'שבוע 4', sub: 'CVC', href: 'quizzes/week4-cvc.html', status: 'done' },
-    { week: 5, title: 'שבוע 5', sub: 'CVC', href: 'quizzes/week5-cvc.html' },
-    { week: 6, title: 'שבוע 6', sub: 'CVC', href: 'quizzes/week6-cvc.html' },
+    { week: 5, title: 'שבוע 5', sub: 'CVC', href: 'quizzes/week5-cvc.html', status: 'done' },
+    { week: 6, title: 'שבוע 6', sub: 'CVC', href: 'quizzes/week6-cvc.html', status: 'learning' },
     { week: 7, title: 'שבוע 7', sub: 'CVC', href: 'quizzes/week7-cvc.html' },
     { week: 8, title: 'שבוע 8', sub: 'CVC', href: 'quizzes/week8-cvc.html' },
     { week: 9, title: 'שבוע 9', sub: 'CVC', href: 'quizzes/week9-cvc.html' },
